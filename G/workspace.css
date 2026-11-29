@@ -347,3 +347,6 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
 .facility-scroll > div{border-bottom:1px solid var(--line);padding:4px}
 
 #airport-list summary > input[type=checkbox]{margin:0;flex:none}
+
+#layer-list{max-height:min(48vh,400px);overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y}
+.layer-object-scroll,.layer-group-scroll{max-height:min(38vh,280px);overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y}

@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=228';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=228';
+import {mountRegionalAirways} from './regional-airways.mjs?v=229';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=229';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=228';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=229';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=228';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=229';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=228';
+import {printRaster} from './print-raster.mjs?v=229';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=228';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=229';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -29,12 +29,12 @@ const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
 let scheduleGoogleSync=()=>{};
 let featuresUnlocked=false;
 const extraTools=[];
-const canPackageWebsite=()=>!offlineBundle&&featuresUnlocked;
+const canPackageWebsite=()=>!offlineBundle;
 
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=228';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=229';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -91,7 +91,7 @@ function makeCoordinateRow(name,p,action){const button=document.createElement('b
 const lazyCoordinateTables=new WeakMap();function makePointsTable(points,name,action){const table=document.createElement('div');table.className='points-table';table.dataset.lazyCoordinates='true';let loaded=false;const load=()=>{if(loaded)return;loaded=true;points.forEach((p,i)=>table.append(makeCoordinateRow(typeof name==='function'?name(i):name,p,action)))};lazyCoordinateTables.set(table,load);requestAnimationFrame(()=>loadVisibleTables(table));return table}function loadVisibleTables(root){for(const table of root.matches?.('.points-table')?[root]:root.querySelectorAll('.points-table')){let visible=true;for(let n=table.parentElement;n;n=n.parentElement){if(n.tagName==='DETAILS'&&!n.open){visible=false;break}if(n.hidden){visible=false;break}}if(visible)lazyCoordinateTables.get(table)?.()}}document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)requestAnimationFrame(()=>loadVisibleTables(e.target))},true);
 function refreshLayerSelectors(){for(const id of ['active-layer','object-layer']){const current=id==='active-layer'?state.activeLayerId:getObject()?.layer.id;$(id).replaceChildren();state.layers.forEach(l=>{const opt=document.createElement('option');opt.value=l.id;opt.textContent=l.name;$(id).append(opt)});$(id).value=current||state.activeLayerId}$('layer-name').value=activeLayer().name;$('layer-count').textContent=state.layers.filter(l=>l.visible).length+'/'+state.layers.length}
 const workspaceObjectLimits=new Map();
-function renderLayers(){const openIds=new Set([...$('layer-list').querySelectorAll('details[open]')].map(x=>x.dataset.id));$('layer-list').replaceChildren();refreshLayerSelectors();for(const l of state.layers){const row=document.createElement('div');row.dataset.layerId=l.id;row.className='layer-entry'+(l.id===state.activeLayerId?' active':'');const show=document.createElement('input');show.type='checkbox';show.checked=l.visible;show.setAttribute('aria-label','顯示圖層 '+l.name);show.onchange=()=>{snapshot();l.visible=show.checked;if(!l.visible&&getObject()?.layer.id===l.id){selected=null;$('editor-panel').hidden=true}save();renderObjects();renderLayers()};const active=document.createElement('input');active.type='radio';active.name='active-map-layer';active.checked=l.id===state.activeLayerId;active.setAttribute('aria-label','編輯圖層 '+l.name);active.onchange=()=>{state.activeLayerId=l.id;save();renderLayers()};const details=document.createElement('details');details.dataset.id=l.id;details.dataset.workspaceKey='layer:'+l.id;details.open=openIds.has(l.id);const summary=document.createElement('summary'),name=document.createElement('span'),count=document.createElement('small');name.className='layer-name';name.textContent=l.name;count.textContent=l.objects.length+' 物件';summary.append(name,count);details.append(summary,layerStyle(l,()=>{renderObjects();save()},'split'),opacityControl('圖層 '+l.name,l.opacity??1,value=>{snapshot();l.opacity=value;renderObjects();save()}));const del=document.createElement('button');del.textContent='刪除圖層';del.className='danger';del.onclick=()=>deleteLayer(l.id);details.append(del,makeLocateButton({key:'layer:'+l.id,name:l.name,points:l.objects.flatMap(o=>o.points),panel:'layers-panel'}));if(!l.objects.length){const empty=document.createElement('p');empty.textContent='尚無標繪';details.append(empty)}for(const o of l.objects.slice(0,workspaceObjectLimits.get(l.id)||100)){const entry=document.createElement('details');entry.dataset.objectId=o.id;entry.dataset.workspaceKey='object:'+o.id;const label=document.createElement('summary');label.textContent=o.name;const desc=document.createElement('p');desc.textContent=o.description||({point:'標記',line:'線段',polygon:'區域'}[o.type]);const visibility=document.createElement('input');visibility.type='checkbox';visibility.checked=o.visible!==false;visibility.setAttribute('aria-label','顯示物件 '+o.name);visibility.onclick=e=>e.stopPropagation();visibility.onchange=()=>{snapshot();o.visible=visibility.checked;save();renderObjects()};label.prepend(visibility);const coords=document.createElement('button');const updateCoords=()=>{coords.textContent=(o.showCoordinates?'隱藏':'顯示')+'各點經緯度'};updateCoords();coords.onclick=()=>{snapshot();o.showCoordinates=!o.showCoordinates;updateCoords();save();renderObjects()};entry.append(coords,objectColorControl(o),makeLocateButton({key:'object:'+o.id,name:o.name,points:o.points,panel:'layers-panel'}));entry.append(label,desc);if(isCompassArc(o)){const edit=document.createElement('button');edit.textContent='修訂弧線';edit.onclick=()=>selectObject(o.id);entry.append(edit)}else entry.append(makePointsTable(o.points,i=>objectVertexName(o,i),()=>selectObject(o.id)));if(o.boxVertices&&o.boxInputMode!=='ordered')entry.append(makePointsTable(o.boxVertices.map(v=>v.position),i=>o.boxVertices[i].name));details.append(entry)}if(l.objects.length>(workspaceObjectLimits.get(l.id)||100)){const more=document.createElement('button');more.textContent='載入更多物件（'+Math.min(l.objects.length,workspaceObjectLimits.get(l.id)||100)+' / '+l.objects.length+'）';more.onclick=()=>{workspaceObjectLimits.set(l.id,(workspaceObjectLimits.get(l.id)||100)+100);renderLayers();};details.append(more);}row.append(show,active,details);$('layer-list').append(row)}$('objects').replaceChildren();const l=activeLayer();l.objects.slice(0,workspaceObjectLimits.get(l.id)||100).forEach(o=>{const b=document.createElement('button');b.textContent=({point:'⌖ ',line:'╱ ',polygon:'⬡ '}[o.type])+o.name;b.style.borderLeftColor=o.color;b.style.borderLeftWidth='3px';b.onclick=()=>{selectObject(o.id);map.fitBounds(L.latLngBounds(o.points),{maxZoom:10,padding:[35,35]})};$('objects').append(b)});applyLayerGroups();if(layoutEditing)decorateLayout()}
+function renderLayers(){const layerList=$('layer-list'),openGroups=new Set([...layerList.querySelectorAll('.layer-ui-group[open]')].map(group=>group.dataset.groupName)),scrolls=new Map([...layerList.querySelectorAll('.layer-object-scroll,.layer-group-scroll')].map(node=>[node.dataset.scrollKey,node.scrollTop]));const openIds=new Set([...$('layer-list').querySelectorAll('details[open]')].map(x=>x.dataset.id));$('layer-list').replaceChildren();refreshLayerSelectors();for(const l of state.layers){const row=document.createElement('div');row.dataset.layerId=l.id;row.className='layer-entry'+(l.id===state.activeLayerId?' active':'');const show=document.createElement('input');show.type='checkbox';show.checked=l.visible;show.setAttribute('aria-label','顯示圖層 '+l.name);show.onchange=()=>{snapshot();l.visible=show.checked;if(!l.visible&&getObject()?.layer.id===l.id){selected=null;$('editor-panel').hidden=true}save();renderObjects();renderLayers()};const active=document.createElement('input');active.type='radio';active.name='active-map-layer';active.checked=l.id===state.activeLayerId;active.setAttribute('aria-label','編輯圖層 '+l.name);active.onchange=()=>{state.activeLayerId=l.id;save();renderLayers()};const details=document.createElement('details');details.dataset.id=l.id;details.dataset.workspaceKey='layer:'+l.id;details.open=openIds.has(l.id);const summary=document.createElement('summary'),name=document.createElement('span'),count=document.createElement('small');name.className='layer-name';name.textContent=l.name;count.textContent=l.objects.length+' 物件';summary.append(name,count);details.append(summary,layerStyle(l,()=>{renderObjects();save()},'split'),opacityControl('圖層 '+l.name,l.opacity??1,value=>{snapshot();l.opacity=value;renderObjects();save()}));const del=document.createElement('button');del.textContent='刪除圖層';del.className='danger';del.onclick=()=>deleteLayer(l.id);details.append(del,makeLocateButton({key:'layer:'+l.id,name:l.name,points:l.objects.flatMap(o=>o.points),panel:'layers-panel'}));if(!l.objects.length){const empty=document.createElement('p');empty.textContent='尚無標繪';details.append(empty)}const objectList=document.createElement('div');objectList.className='layer-object-scroll';objectList.dataset.scrollKey='layer:'+l.id;details.append(objectList);for(const o of l.objects.slice(0,workspaceObjectLimits.get(l.id)||100)){const entry=document.createElement('details');entry.dataset.objectId=o.id;entry.dataset.workspaceKey='object:'+o.id;const label=document.createElement('summary');label.textContent=o.name;const desc=document.createElement('p');desc.textContent=o.description||({point:'標記',line:'線段',polygon:'區域'}[o.type]);const visibility=document.createElement('input');visibility.type='checkbox';visibility.checked=o.visible!==false;visibility.setAttribute('aria-label','顯示物件 '+o.name);visibility.onclick=e=>e.stopPropagation();visibility.onchange=()=>{snapshot();o.visible=visibility.checked;save();renderObjects()};label.prepend(visibility);const coords=document.createElement('button');const updateCoords=()=>{coords.textContent=(o.showCoordinates?'隱藏':'顯示')+'各點經緯度'};updateCoords();coords.onclick=()=>{snapshot();o.showCoordinates=!o.showCoordinates;updateCoords();save();renderObjects()};entry.append(coords,objectColorControl(o),makeLocateButton({key:'object:'+o.id,name:o.name,points:o.points,panel:'layers-panel'}));entry.append(label,desc);if(isCompassArc(o)){const edit=document.createElement('button');edit.textContent='修訂弧線';edit.onclick=()=>selectObject(o.id);entry.append(edit)}else entry.append(makePointsTable(o.points,i=>objectVertexName(o,i),()=>selectObject(o.id)));if(o.boxVertices&&o.boxInputMode!=='ordered')entry.append(makePointsTable(o.boxVertices.map(v=>v.position),i=>o.boxVertices[i].name));objectList.append(entry)}if(l.objects.length>(workspaceObjectLimits.get(l.id)||100)){const more=document.createElement('button');more.textContent='載入更多物件（'+Math.min(l.objects.length,workspaceObjectLimits.get(l.id)||100)+' / '+l.objects.length+'）';more.onclick=()=>{workspaceObjectLimits.set(l.id,(workspaceObjectLimits.get(l.id)||100)+100);renderLayers();};objectList.append(more);}row.append(show,active,details);$('layer-list').append(row)}$('objects').replaceChildren();const l=activeLayer();l.objects.slice(0,workspaceObjectLimits.get(l.id)||100).forEach(o=>{const b=document.createElement('button');b.textContent=({point:'⌖ ',line:'╱ ',polygon:'⬡ '}[o.type])+o.name;b.style.borderLeftColor=o.color;b.style.borderLeftWidth='3px';b.onclick=()=>{selectObject(o.id);map.fitBounds(L.latLngBounds(o.points),{maxZoom:10,padding:[35,35]})};$('objects').append(b)});applyLayerGroups(openGroups);for(const node of layerList.querySelectorAll('.layer-object-scroll,.layer-group-scroll'))node.scrollTop=scrolls.get(node.dataset.scrollKey)||0;if(layoutEditing)decorateLayout()}
 function isCompassArc(o){return o?.type==='line'&&(o.compassDrawing===true||/^圓規圓弧/.test(o.name))}
 function cleanVertexSuffix(name){return typeof name==='string'?name.replace(/(?:\s*[·．・\-—_]\s*|\s*)頂點\s*[0-9０-９]+\s*$/u,'').trim():name;}
 function cleanExistingVertexNames(){for(const layer of state.layers){layer.name=cleanVertexSuffix(layer.name)||'未命名圖層';for(const o of layer.objects){o.name=cleanVertexSuffix(o.name)||'未命名物件';for(const item of [...(o.pointProperties||[]),...(o.boxVertices||[])])if(item&&typeof item.name==='string')item.name=cleanVertexSuffix(item.name);if(Array.isArray(o.pointNames))o.pointNames=o.pointNames.map(cleanVertexSuffix);}}}
@@ -285,9 +285,9 @@ function snapProtractor(){const s=state.instruments.protractor,g=instrumentGeome
 function snapDrawing(p){let best=p,dist=17;for(const n of ['ruler','protractor']){if(!state.instruments[n].visible)continue;const g=instrumentGeometry(n),a=rad(-g.rotation),dx=p[0]-g.cx,dy=p[1]-g.cy,x=dx*Math.cos(a)-dy*Math.sin(a)+g.width/2,y=dx*Math.sin(a)+dy*Math.cos(a)+g.height/2;let q;if(n==='ruler'){const edge=Math.abs(y)<Math.abs(y-g.height)?0:g.height;q=instrumentPoint(g,Math.max(0,Math.min(g.width,x)),edge)}else{const angle=Math.atan2(p[1]-g.cy,p[0]-g.cx),r=g.width*166/340;q=[g.cx+r*Math.cos(angle),g.cy+r*Math.sin(angle)]}const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<dist){best=q;dist=d}}return best}
 const airportGroup=L.layerGroup().addTo(map);let airportData=[];
 const airportRegions={TW:'臺灣',CN:'中國',JP:'日本',KR:'韓國',PH:'菲律賓'};
-const airportCategories={civil:'民用／軍民合用機場',military:'軍用機場',port:'民用商港'};
+const airportCategories={civil:'民用／軍民合用機場',port:'民用商港'};
 function airportVisible(a){
- return state.settings.airportVisibility?.[a.id]??(!a.region&&!!state.settings[a.category==='military'?'airportsMilitary':'airportsCivil']);
+ return state.settings.airportVisibility?.[a.id]??(!a.region&&a.category==='civil'&&!!state.settings.airportsCivil);
 }
 function renderAirports(){
  if(!airportData.length)return;
@@ -315,7 +315,7 @@ function renderAirports(){
    regionPanel.open=open.has(key);
    const enabled=facilities.filter(airportVisible).length;
    heading.textContent=regionName+'（'+enabled+'/'+facilities.length+'）';
-   if(region!=='TW'){
+   if(region!=='TW'||category==='port'){
     const toggle=document.createElement('input');
     toggle.type='checkbox';
     toggle.checked=enabled===facilities.length;
@@ -335,7 +335,11 @@ function renderAirports(){
    rows.tabIndex=0;
    rows.setAttribute('role','region');
    rows.setAttribute('aria-label',regionName+' '+title);
-   regionPanel.append(heading,rows);categoryPanel.append(regionPanel);
+   state.settings.airportStyles||={};
+   const defaults=category==='port'?{color:'#2494d0'}:state.settings.airportStyles.airportsCivil||{color:'#ffdb8f'};
+   const style=state.settings.airportStyles[key]||={...defaults,name:regionName+' '+title,opacity:defaults.opacity??1};
+   const styleRow=layerStyle(style,()=>{save();renderAirports()});
+   regionPanel.append(heading,styleRow,rows);categoryPanel.append(regionPanel);
    for(const a of facilities){
     const row=document.createElement('div'),label=document.createElement('label'),check=document.createElement('input');
     check.type='checkbox';check.checked=airportVisible(a);check.dataset.facilityCheck=a.id;
@@ -347,10 +351,9 @@ function renderAirports(){
     if(active===a.id)check.focus({preventScroll:true});
     if(!check.checked)continue;
     count++;
-    const style=state.settings.airportStyles?.[category==='military'?'airportsMilitary':'airportsCivil']||{};
     const hasRunway=!!a.runways?.length;
-    const color=category==='port'?'#2494d0':style.color||'#ffdb8f';
-    const marker=L.circleMarker(a.position,{radius:6*pointSize(category==='military'?'軍用':'民用／軍民合用'),color:'#173441',weight:hasRunway?0:1.5,fillColor:color,fillOpacity:hasRunway?0:style.opacity??1,bubblingMouseEvents:false,className:'airport-hit-point'});
+    const color=style.color;
+    const marker=L.circleMarker(a.position,{radius:6*pointSize('民用／軍民合用'),color:'#173441',weight:hasRunway?0:1.5,fillColor:color,fillOpacity:hasRunway?0:style.opacity??1,bubblingMouseEvents:false,className:'airport-hit-point'});
     const title=category==='port'?a.name:a.id+' · '+a.name;
     marker.bindPopup(showPointPopup(title,a.position,a.source)).bindTooltip(category==='port'?a.name:a.id,{permanent:style.names===true,opacity:style.opacity??1}).addTo(airportGroup);
     marker.on('click',event=>{if(tool==='tape'){L.DomEvent.stopPropagation(event);map.closePopup();pickTape(a.position,title)}});
@@ -361,16 +364,15 @@ function renderAirports(){
   }
  }
  $('airport-count').textContent=count+'/'+airportData.length;
- renderAirportControls();
- for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).checked=!!state.settings[key];
+ $('airports-civil').checked=!!state.settings.airportsCivil;
 }
-for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).onchange=()=>{
- state.settings[key]=$(id).checked;
+$('airports-civil').onchange=()=>{
+ state.settings.airportsCivil=$('airports-civil').checked;
  state.settings.airportVisibility||={};
- for(const a of airportData)if(!a.region&&(a.category==='military')===(key==='airportsMilitary'))delete state.settings.airportVisibility[a.id];
+ for(const airport of airportData)if(!airport.region&&airport.category==='civil')delete state.settings.airportVisibility[airport.id];
  save();renderAirports();
 };
-fetch('airports.json?v=226').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{airportData=data.airports;renderAirports()}).catch(()=>toast('機場與港口資料尚未載入'));
+fetch('airports.json?v=229').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{airportData=data.airports.filter(item=>item.category!=='military');renderAirports()}).catch(()=>toast('機場與港口資料尚未載入'));
 function altitudeText(m){return state.settings.altitudeUnit==='m'?m.toFixed(precision('m',0))+' m':(m/0.3048).toFixed(precision('ft',0))+' feet'}
 let terrainRegions=[],terrainDB=null,currentHeight=null,heightMode='',lastHeightPosition=null,elevationAbort=null;
 const altitudeLabel=document.createElement('strong');altitudeLabel.id='cursor-altitude';altitudeLabel.textContent='高度 —';const inline=document.createElement('div');inline.className='cursor-inline';$('position').before(inline);inline.append($('position'),altitudeLabel);
@@ -407,7 +409,7 @@ function emptyProject(){snapshot();state.layers=[{id:uid(),name:'標繪圖層 1'
 $('project-new').onclick=()=>{saveLibrary();emptyProject()};$('project-delete').onclick=emptyProject;
 
 
-function renderAirportControls(){for(const [id,key,name] of [['airports-civil','airportsCivil','民用／軍民合用'],['airports-military','airportsMilitary','軍用']]){let row=$(key+'-style');if(!row){row=document.createElement('div');row.id=key+'-style';$(id).parentElement.after(row)}state.settings.airportStyles||={};const prefs=state.settings.airportStyles[key]||={name,names:false,color:'#ffdb8f',opacity:1};row.replaceChildren(layerStyle(prefs,()=>{renderAirports();save()}),opacityControl(name,prefs.opacity,v=>{prefs.opacity=v;renderAirports();save()}))}}
+
 
 
 $('editor-panel').addEventListener('toggle',()=>{if(!$('editor-panel').open){handles.clearLayers();selected=null;inspected=null;map.closePopup();renderObjects()}});
@@ -704,7 +706,28 @@ function declutterPrint(root){const bounds=root.getBoundingClientRect(),items=[]
 $('print-preview').onclick=async()=>{state.settings.printPreferences=currentPrintTemplate();save();const ratio=Number($('print-ratio').value);if(!(ratio>=100&&ratio<=100000000))return $('print-status').textContent='比例尺須介於 1:100 與 1:100,000,000';$('print-preview').disabled=true;$('print-download').disabled=true;$('print-status').textContent='正在依每度緯度 60 NM 校正輸出…';try{await Promise.all([loadPrintScript('vendor/html2canvas.min.js','html2canvas'),loadPrintScript('vendor/jspdf.umd.min.js','jspdf')]);const formats={a4:[210,297],a3:[297,420],letter:[215.9,279.4]},paper=formats[$('print-paper').value],landscape=$('print-orientation').value==='landscape',[pw,ph]=landscape?[paper[1],paper[0]]:paper;pdfPreview=await fixedLatitudePrint(pw,ph,ratio);$('print-image').src=pdfPreview.data;$('print-image').hidden=false;$('print-download').disabled=false;mountPrintPreview();$('print-status').textContent='預覽可拖曳平移。1:'+ratio.toLocaleString()+'；每 1° 緯度 = 60 NM = '+(111120000/ratio).toFixed(2)+' mm。列印請選實際大小／100%，關閉符合頁面。'}catch(e){$('print-status').textContent='無法產生 PDF：'+e.message}finally{$('print-preview').disabled=false}};
 $('print-download').onclick=()=>{if(!pdfPreview)return;const p=pdfPreview,doc=new jspdf.jsPDF({orientation:p.pw>p.ph?'landscape':'portrait',unit:'mm',format:[p.pw,p.ph]});doc.addImage(p.data,'PNG',p.x,p.y,p.mw,p.mh);drawPdfCalibration(doc,p);doc.setFontSize(9);if(p.footerVisible)doc.text('MPS | 1:'+p.ratio+' | Latitude 1 deg = 60 NM | '+new Date().toISOString(),p.x,p.y+p.mh+6);doc.save(pdfTimeName())};
 
-function applyLayerGroups(){const root=$('layer-list');for(const group of root.querySelectorAll(':scope > details.layer-ui-group')){for(const row of [...group.querySelectorAll('.layer-entry')])group.before(row);group.remove()}if(layoutEditing&&layoutScope==='workspace')return;const groups=new Map();for(const row of [...root.querySelectorAll('.layer-entry')]){const id=row.querySelector('details')?.dataset.id,name=state.layers.find(l=>l.id===id)?.uiGroup;if(!name)continue;let group=groups.get(name);if(!group){group=document.createElement('details');group.className='layer-ui-group';const summary=document.createElement('summary');summary.textContent=name;group.append(summary);row.before(group);groups.set(name,group)}group.append(row)}}
+function applyLayerGroups(openGroups){
+ const root=$('layer-list'),previous=[...root.querySelectorAll(':scope > details.layer-ui-group')];
+ openGroups||=new Set(previous.filter(group=>group.open).map(group=>group.dataset.groupName));
+ for(const group of previous){for(const row of group.querySelectorAll('.layer-entry'))group.before(row);group.remove()}
+ if(layoutEditing&&layoutScope==='workspace')return;
+ const groups=new Map();
+ for(const row of [...root.querySelectorAll(':scope > .layer-entry')]){
+  const name=state.layers.find(layer=>layer.id===row.dataset.layerId)?.uiGroup;
+  if(!name)continue;
+  let list=groups.get(name);
+  if(!list){
+   const group=document.createElement('details'),summary=document.createElement('summary');
+   group.className='layer-ui-group';
+   group.dataset.groupName=name;
+   group.open=openGroups.has(name);
+   summary.textContent=name;
+   list=document.createElement('div');list.className='layer-group-scroll';list.dataset.scrollKey='group:'+name;
+   group.append(summary,list);row.before(group);groups.set(name,list);
+  }
+  list.append(row);
+ }
+}
 
 
 restoreLayout();
@@ -1235,7 +1258,7 @@ if(typeof document!=='undefined'&&typeof applyWorkspacePreferences==='function')
 const previousWorkspacePreferences=applyWorkspacePreferences;applyWorkspacePreferences=function(){previousWorkspacePreferences();const w=Number(state.settings.workspaceWidth);if(w>=220&&w<=420){document.documentElement.style.setProperty('--workspace-width',w+'px');const select=$('workspace-width');if(![...select.options].some(o=>Number(o.value)===w)){const option=document.createElement('option');option.value=w;option.textContent='自訂 · '+w+' px';select.append(option)}select.value=String(w);map.invalidateSize({pan:false})}};applyWorkspacePreferences();
 }
 
-if(typeof document!=='undefined'&&!offlineBundle&&typeof canPackageWebsite==='function'){const button=$('package-offline'),handler=button.onclick;if(!canPackageWebsite()){button.disabled=true;button.title='請先在設定輸入使用者代號';button.setAttribute('aria-label','打包離線網站（尚未輸入使用者代號）')}button.onclick=function(event){if(!canPackageWebsite()){toast('請先在設定輸入使用者代號');return}return handler.call(this,event)}}
+
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
 const viewport=window.visualViewport,header=document.querySelector('header');
 let viewportFrame=0,lastMapWidth,lastMapHeight;
@@ -1319,7 +1342,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v228（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v229（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2341,11 +2364,8 @@ if(typeof document!=='undefined'&&!offlineBundle){
    if(!validUserCode(input.value)){notice.textContent='代號無效或分支尚未設定可用代號。';return;}
    featuresUnlocked=true;
    input.value='';
-   notice.textContent='已開啟離線打包';
-   const packageTool=$('package-offline');
-   packageTool.disabled=false;
-   packageTool.title='打包離線網站';
-   packageTool.setAttribute('aria-label','打包離線網站');
+   notice.textContent='已開啟額外功能';
+
  };
  scheduleGoogleSync=connectGoogleWorkspace({
    mount,capture:()=>clone(state),validate:validateProject,makeId:uid,exportBackup:(data,name)=>download(JSON.stringify(data,null,2),name,'application/json'),
@@ -2503,12 +2523,14 @@ if(typeof document!=='undefined'){
  }
  function scrollDuringDrag(){
   const {root,x,y}=drag;
-  const bounds=root.getBoundingClientRect();
+  const nested=root===workspace?document.elementFromPoint(x,y)?.closest('.layer-object-scroll,.layer-group-scroll,#layer-list'):null;
+  const scroller=nested&&nested.scrollHeight>nested.clientHeight?nested:root;
+  const bounds=scroller.getBoundingClientRect();
   const horizontal=root===toolbar&&!document.body.classList.contains('toolbar-layout-editing');
   const position=horizontal?x:y,start=horizontal?bounds.left:bounds.top,end=horizontal?bounds.right:bounds.bottom;
   if(position>=start-16&&position<=end+16){
    const speed=position<start+32?-6:position>end-32?6:0;
-   if(speed){if(horizontal)root.scrollLeft+=speed;else root.scrollTop+=speed;updateDestination()}
+   if(speed){if(horizontal)scroller.scrollLeft+=speed;else{const previous=scroller.scrollTop;scroller.scrollTop+=speed;if(scroller!==root&&scroller.scrollTop===previous)root.scrollTop+=speed}updateDestination()}
   }
   drag.frame=requestAnimationFrame(scrollDuringDrag);
  }
@@ -2608,6 +2630,7 @@ if(typeof document!=='undefined'){
  const textOf=node=>(node.getAttribute('aria-label')||node.title||node.textContent).trim().replace(/\s+/g,' ').slice(0,80);
  const panels=()=>[...workspace.querySelectorAll(':scope > details[id], :scope > .layout-group > details[id]')];
  function scopeItems(scope){
+  if(scope==='layers')return state.layers.map(layer=>({id:layer.id,name:layer.name}));
   if(scope==='tool'||scope==='panel'){
    const root=scope==='tool'?toolbar:workspace;
    return [...root.children].flatMap(node=>node.matches('.layout-group')?
@@ -2637,6 +2660,7 @@ if(typeof document!=='undefined'){
   return items;
  }
  function settingsFor(scope){
+  if(scope==='layers')return {groups:Object.fromEntries(state.layers.map(layer=>[layer.id,layer.uiGroup||'']))};
   state.settings.layout||={};
   if(scope==='tool'||scope==='panel')return state.settings.layout[scope]||={};
   state.settings.layout.sections||={};
@@ -2680,9 +2704,15 @@ if(typeof document!=='undefined'){
  function renderOrder(){
   list.replaceChildren();
   const scope=picker.value,items=scopeItems(scope),preferences=settingsFor(scope);
-  const section=scope!=='tool'&&scope!=='panel';
+  const layerOrder=scope==='layers',section=!layerOrder&&scope!=='tool'&&scope!=='panel';
   function commit(){
-   if(section)applySection(scope);else restoreLayout();
+   if(layerOrder){
+    snapshot();
+    const layers=new Map(state.layers.map(layer=>[layer.id,layer]));
+    state.layers=(preferences.order||items.map(item=>item.id)).map(id=>layers.get(id)).filter(Boolean);
+    for(const layer of state.layers)layer.uiGroup=preferences.groups[layer.id]||'';
+    renderLayers();
+   }else if(section)applySection(scope);else restoreLayout();
    save();renderOrder();
   }
   function move(index,delta,groupName){
@@ -2735,11 +2765,11 @@ if(typeof document!=='undefined'){
  }
  picker.onchange=renderOrder;
  function openOrder(scope){
-  picker.replaceChildren(new Option('工具列','tool'),new Option('工作空間區塊','panel'),...panels().map(panel=>new Option('區塊內 · '+textOf(panel.querySelector('summary')),panel.id)));
+  picker.replaceChildren(new Option('工具列','tool'),new Option('工作空間區塊','panel'),new Option('我的圖層','layers'),...panels().map(panel=>new Option('區塊內 · '+textOf(panel.querySelector('summary')),panel.id)));
   picker.value=scope;renderOrder();editor.showModal();
  }
  $('edit-layout').onclick=()=>openOrder('tool');
- for(const control of document.querySelectorAll('.edit-layout-copy'))control.onclick=()=>openOrder('panel');
+ for(const control of document.querySelectorAll('.edit-layout-copy'))control.onclick=()=>openOrder(control.closest('#layers-panel')?'layers':'panel');
  const workspaceOrder=document.createElement('button');
  workspaceOrder.type='button';
  workspaceOrder.className='workspace-order-button';
