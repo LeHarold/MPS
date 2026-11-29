@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=225';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=225';
+import {mountRegionalAirways} from './regional-airways.mjs?v=226';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=226';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=225';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=226';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,9 +13,9 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=225';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=226';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=225';
+import {printRaster} from './print-raster.mjs?v=226';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle&&featuresUnlocked;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=225';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=226';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -284,9 +284,76 @@ for(const n of ['ruler','protractor']){$(n+'-reset').onclick=()=>{state.instrume
 function snapProtractor(){const s=state.instruments.protractor,g=instrumentGeometry('protractor'),center=[g.cx,g.cy],angle=rad(s.rotation),tip=[g.cx+Math.sin(angle)*g.width/2,g.cy-Math.cos(angle)*g.width/2];let best=null;const candidates=[...routePaths.values(),...objectPaths.values()].filter(l=>l instanceof L.Polyline);for(const l of candidates){const flat=l.getLatLngs().flat(Infinity).filter(p=>p?.lat!==undefined);for(let i=1;i<flat.length;i++){const a=map.latLngToContainerPoint(flat[i-1]),b=map.latLngToContainerPoint(flat[i]),project=p=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p[0]-a.x)*dx+(p[1]-a.y)*dy)/(dx*dx+dy*dy||1)));return[a.x+t*dx,a.y+t*dy]};const near=project(tip),c=project(center),d=Math.hypot(tip[0]-near[0],tip[1]-near[1]),dc=Math.hypot(center[0]-c[0],center[1]-c[1]);if(d<18&&dc<25&&(!best||d+dc<best.score)){let rotation=Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;if(Math.abs(angleDelta(rotation,s.rotation))>90)rotation+=180;best={score:d+dc,c,rotation}}}}if(best){s.x=best.c[0]/map.getSize().x;s.y=best.c[1]/map.getSize().y;s.rotation=best.rotation;renderInstruments();toast('量角器中心與 0° 線已貼齊直線');return true}return false}
 function snapDrawing(p){let best=p,dist=17;for(const n of ['ruler','protractor']){if(!state.instruments[n].visible)continue;const g=instrumentGeometry(n),a=rad(-g.rotation),dx=p[0]-g.cx,dy=p[1]-g.cy,x=dx*Math.cos(a)-dy*Math.sin(a)+g.width/2,y=dx*Math.sin(a)+dy*Math.cos(a)+g.height/2;let q;if(n==='ruler'){const edge=Math.abs(y)<Math.abs(y-g.height)?0:g.height;q=instrumentPoint(g,Math.max(0,Math.min(g.width,x)),edge)}else{const angle=Math.atan2(p[1]-g.cy,p[0]-g.cx),r=g.width*166/340;q=[g.cx+r*Math.cos(angle),g.cy+r*Math.sin(angle)]}const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<dist){best=q;dist=d}}return best}
 const airportGroup=L.layerGroup().addTo(map);let airportData=[];
-function renderAirports(){if(!airportData.length)return;airportGroup.clearLayers();$('airport-list').replaceChildren();let count=0;for(const a of airportData){const key=a.category==='military'?'airportsMilitary':'airportsCivil';const airportStyle=state.settings.airportStyles?.[key]||{};const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=state.settings.airportVisibility?.[a.id]??!!state.settings[key];check.onchange=()=>{state.settings.airportVisibility||={};state.settings.airportVisibility[a.id]=check.checked;save();renderAirports()};label.append(check,document.createTextNode(a.name+' '+a.id));const airportRow=document.createElement('div');airportRow.dataset.workspaceKey='airport:'+a.id;airportRow.append(label,makeLocateButton({key:'airport:'+a.id,name:a.id,points:[a.position],panel:'airports-panel'}));$('airport-list').append(airportRow);if(!check.checked)continue;count++;L.circleMarker(a.position,{radius:6*pointSize(a.category==='military'?'軍用':'民用／軍民合用'),weight:0,fillOpacity:0,bubblingMouseEvents:false,className:'airport-hit-point'}).bindPopup(showPointPopup(a.id+' · '+a.name,a.position,a.source)).bindTooltip(a.id,{permanent:airportStyle.names===true,opacity:airportStyle.opacity??1}).addTo(airportGroup).on('click',e=>{if(tool==='tape'){L.DomEvent.stopPropagation(e);map.closePopup();pickTape(a.position,a.id)}}).on('dblclick',e=>{L.DomEvent.stopPropagation(e);if(tool==='pan')revealWorkspaceItem('airport:'+a.id)});for(const r of a.runways||[])L.polyline(r.points,{interactive:false,color:airportStyle.color||'#ffdb8f',weight:4,opacity:airportStyle.opacity??1}).bindTooltip(a.id).bindPopup(showPointPopup(a.id+' · '+a.name,a.position,a.source)).addTo(airportGroup)}$('airport-count').textContent=count+'/'+airportData.length;renderAirportControls();for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).checked=!!state.settings[key]}
-for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).onchange=()=>{state.settings[key]=$(id).checked;state.settings.airportVisibility||={};for(const a of airportData)if((a.category==='military')===(key==='airportsMilitary'))delete state.settings.airportVisibility[a.id];save();renderAirports()};
-fetch('airports.json?v=191').then(r=>r.json()).then(d=>{airportData=d.airports;renderAirports()}).catch(()=>toast('機場資料尚未載入'));
+const airportRegions={TW:'臺灣',CN:'中國',JP:'日本',KR:'韓國',PH:'菲律賓'};
+const airportCategories={civil:'民用／軍民合用機場',military:'軍用機場',port:'民用商港'};
+function airportVisible(a){
+ return state.settings.airportVisibility?.[a.id]??(!a.region&&!!state.settings[a.category==='military'?'airportsMilitary':'airportsCivil']);
+}
+function renderAirports(){
+ if(!airportData.length)return;
+ const root=$('airport-list');
+ const open=new Set([...root.querySelectorAll('details[open]')].map(node=>node.dataset.facilityGroup));
+ const offsets=new Map([...root.querySelectorAll('.facility-scroll')].map(node=>[node.dataset.facilityGroup,node.scrollTop]));
+ const active=document.activeElement?.dataset.facilityCheck;
+ airportGroup.clearLayers();
+ root.replaceChildren();
+ let count=0;
+ for(const [category,title] of Object.entries(airportCategories)){
+  const records=airportData.filter(a=>a.category===category);
+  if(!records.length)continue;
+  const categoryPanel=document.createElement('details'),categoryTitle=document.createElement('summary');
+  categoryPanel.dataset.facilityGroup=category;
+  categoryPanel.open=open.has(category);
+  categoryTitle.textContent=title+'（'+records.filter(airportVisible).length+'/'+records.length+'）';
+  categoryPanel.append(categoryTitle);root.append(categoryPanel);
+  for(const [region,regionName] of Object.entries(airportRegions)){
+   const facilities=records.filter(a=>(a.region||'TW')===region);
+   if(!facilities.length)continue;
+   const regionPanel=document.createElement('details'),heading=document.createElement('summary'),rows=document.createElement('div');
+   const key=category+':'+region;
+   regionPanel.dataset.facilityGroup=rows.dataset.facilityGroup=key;
+   regionPanel.open=open.has(key);
+   heading.textContent=regionName+'（'+facilities.length+'）';
+   rows.className='facility-scroll';
+   rows.tabIndex=0;
+   rows.setAttribute('role','region');
+   rows.setAttribute('aria-label',regionName+' '+title);
+   regionPanel.append(heading,rows);categoryPanel.append(regionPanel);
+   for(const a of facilities){
+    const row=document.createElement('div'),label=document.createElement('label'),check=document.createElement('input');
+    check.type='checkbox';check.checked=airportVisible(a);check.dataset.facilityCheck=a.id;
+    check.onchange=()=>{state.settings.airportVisibility||={};state.settings.airportVisibility[a.id]=check.checked;save();renderAirports()};
+    label.append(check,document.createTextNode(a.name+(category==='port'?'':' '+a.id)));
+    row.dataset.workspaceKey='airport:'+a.id;
+    row.append(label,makeLocateButton({key:'airport:'+a.id,name:a.name,points:[a.position],panel:'airports-panel'}));
+    rows.append(row);
+    if(active===a.id)check.focus({preventScroll:true});
+    if(!check.checked)continue;
+    count++;
+    const style=state.settings.airportStyles?.[category==='military'?'airportsMilitary':'airportsCivil']||{};
+    const hasRunway=!!a.runways?.length;
+    const color=category==='port'?'#2494d0':style.color||'#ffdb8f';
+    const marker=L.circleMarker(a.position,{radius:6*pointSize(category==='military'?'軍用':'民用／軍民合用'),color:'#173441',weight:hasRunway?0:1.5,fillColor:color,fillOpacity:hasRunway?0:style.opacity??1,bubblingMouseEvents:false,className:'airport-hit-point'});
+    const title=category==='port'?a.name:a.id+' · '+a.name;
+    marker.bindPopup(showPointPopup(title,a.position,a.source)).bindTooltip(category==='port'?a.name:a.id,{permanent:style.names===true,opacity:style.opacity??1}).addTo(airportGroup);
+    marker.on('click',event=>{if(tool==='tape'){L.DomEvent.stopPropagation(event);map.closePopup();pickTape(a.position,title)}});
+    marker.on('dblclick',event=>{L.DomEvent.stopPropagation(event);if(tool==='pan')revealWorkspaceItem('airport:'+a.id)});
+    for(const runway of a.runways||[])L.polyline(runway.points,{interactive:false,color,weight:4,opacity:style.opacity??1}).addTo(airportGroup);
+   }
+   rows.scrollTop=offsets.get(key)||0;
+  }
+ }
+ $('airport-count').textContent=count+'/'+airportData.length;
+ renderAirportControls();
+ for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).checked=!!state.settings[key];
+}
+for(const [id,key] of [['airports-civil','airportsCivil'],['airports-military','airportsMilitary']])$(id).onchange=()=>{
+ state.settings[key]=$(id).checked;
+ state.settings.airportVisibility||={};
+ for(const a of airportData)if(!a.region&&(a.category==='military')===(key==='airportsMilitary'))delete state.settings.airportVisibility[a.id];
+ save();renderAirports();
+};
+fetch('airports.json?v=226').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{airportData=data.airports;renderAirports()}).catch(()=>toast('機場與港口資料尚未載入'));
 function altitudeText(m){return state.settings.altitudeUnit==='m'?m.toFixed(precision('m',0))+' m':(m/0.3048).toFixed(precision('ft',0))+' feet'}
 let terrainRegions=[],terrainDB=null,currentHeight=null,heightMode='',lastHeightPosition=null,elevationAbort=null;
 const altitudeLabel=document.createElement('strong');altitudeLabel.id='cursor-altitude';altitudeLabel.textContent='高度 —';const inline=document.createElement('div');inline.className='cursor-inline';$('position').before(inline);inline.append($('position'),altitudeLabel);
@@ -371,7 +438,7 @@ const sourceFooter=document.createElement('div');sourceFooter.className='source-
 
 function bearing(a,b){const x=rad(a[0]),y=rad(b[0]),d=rad(b[1]-a[1]);return Math.atan2(Math.sin(d)*Math.cos(y),Math.cos(x)*Math.sin(y)-Math.sin(x)*Math.cos(y)*Math.cos(d))*180/Math.PI}
 function destination(a,heading,metres,alt=0){const d=metres/6371008.8,p=rad(a[0]),l=rad(a[1]),h=rad(heading),q=Math.asin(Math.sin(p)*Math.cos(d)+Math.cos(p)*Math.sin(d)*Math.cos(h)),r=l+Math.atan2(Math.sin(h)*Math.sin(d)*Math.cos(p),Math.cos(d)-Math.sin(p)*Math.sin(q));return[q*180/Math.PI,((r*180/Math.PI+540)%360)-180,alt]}
-function visibleSnapPoints(){const pts=[...waypointPicker.getVisiblePoints().map(p=>({name:p.name,position:p.position}))];if(state.settings.routes)for(const r of routes)if(selectedRouteNames().has(r.name))for(const p of r.points)pts.push({name:p.name,position:[p.lat,p.lng,0]});for(const l of state.layers)if(l.visible&&(l.opacity??1)>0)for(const o of l.objects)if(o.visible!==false)for(let i=0;i<o.points.length;i++)pts.push({name:objectVertexName(o,i),position:o.points[i]});for(const r of references)if(state.settings.referenceVisibility?.[r.id]!==false)r.points.forEach((p,i)=>pts.push({name:r.pointNames?.[i]||r.name,position:p}));for(const a of airportData)if(state.settings.airportVisibility?.[a.id]??state.settings[a.category==='military'?'airportsMilitary':'airportsCivil'])pts.push({name:a.id,position:a.position});return pts}
+function visibleSnapPoints(){const pts=[...waypointPicker.getVisiblePoints().map(p=>({name:p.name,position:p.position}))];if(state.settings.routes)for(const r of routes)if(selectedRouteNames().has(r.name))for(const p of r.points)pts.push({name:p.name,position:[p.lat,p.lng,0]});for(const l of state.layers)if(l.visible&&(l.opacity??1)>0)for(const o of l.objects)if(o.visible!==false)for(let i=0;i<o.points.length;i++)pts.push({name:objectVertexName(o,i),position:o.points[i]});for(const r of references)if(state.settings.referenceVisibility?.[r.id]!==false)r.points.forEach((p,i)=>pts.push({name:r.pointNames?.[i]||r.name,position:p}));for(const a of airportData)if(airportVisible(a))pts.push({name:a.id,position:a.position});return pts}
 function pointSize(name){return state.settings.pointSizes?.[name]??1}
 function opacityControl(name,value,apply){const row=document.createElement('div');row.className='row';const size=document.createElement('button');const paint=()=>size.textContent='點大小 '+Math.round(pointSize(name)*100)+'%';paint();size.onclick=()=>{snapshot();state.settings.pointSizes||={};const sizes=[1,.75,.5,.25];state.settings.pointSizes[name]=sizes[(sizes.indexOf(pointSize(name))+1)%4];paint();save();renderObjects();renderRoutes();renderReferences();renderAirports()};row.append(originalOpacityControl(name,value,apply),size);return row}
 const detailPointRoot=document.createElement('div');detailPointRoot.id='detail-point-rows';$('object-coords').before(detailPointRoot);$('object-coords').hidden=true;$('object-coords').nextElementSibling.hidden=true;
@@ -1235,7 +1302,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v225（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v226（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2181,33 +2248,17 @@ if(typeof document!=='undefined'){
    ['global-search-button','統一搜尋'],['instrument-menu-button','尺規工具'],['print-map','列印／PDF'],
    ['save-project','備份與還原'],['action-history-button','操作紀錄'],['package-offline','打包離線網站']
  ].filter(([id])=>$(id));
- const more=document.createElement('details');
- more.className='mps-more-tools';
- more.innerHTML='<summary>更多</summary><div class="mps-more-menu"></div>';
- toolbar.append(more);
- const menu=more.lastElementChild;
  const settings=document.createElement('fieldset');
  settings.innerHTML='<legend>常用工具列</legend>';
  $('settings-panel').querySelector('.section-body').append(settings);
- const style=document.createElement('style');
- style.textContent='.mps-unpinned{display:none!important}.mps-more-menu{position:absolute;right:6px;top:100%;display:grid;gap:4px;padding:8px;background:var(--panel,#233746);border:1px solid #71848f;z-index:1600}.mps-more-tools{position:relative;align-self:center}';
- document.head.append(style);
  const toggles=[];
  function refreshPins(){
   const visible=Array.isArray(state.settings.pinnedToolbarTools)?state.settings.pinnedToolbarTools:commands.map(([id])=>id);
-  menu.replaceChildren();
-  for(const [id,label] of commands){
+  for(const [id,toggle] of toggles){
    const pinned=visible.includes(id);
+   toggle.checked=pinned;
    $(id).classList.toggle('mps-unpinned',!pinned);
-   if(!pinned){
-    const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent=label;
-    shortcut.disabled=$(id).disabled;
-    shortcut.onclick=()=>{more.open=false;$(id).click();};
-    menu.append(shortcut);
-   }
   }
-  for(const [id,toggle] of toggles)toggle.checked=visible.includes(id);
-  more.hidden=!menu.children.length;
  }
  for(const [id,name] of commands){
   const label=document.createElement('label');
