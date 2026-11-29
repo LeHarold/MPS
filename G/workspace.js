@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=233';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=233';
+import {mountRegionalAirways} from './regional-airways.mjs?v=234';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=234';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=233';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=234';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=233';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=234';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=233';
+import {printRaster} from './print-raster.mjs?v=234';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=233';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=234';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=233';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=234';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -1342,7 +1342,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v233（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v234（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -1728,7 +1728,12 @@ function requestPointTerrain(p){const key=terrainHeightKey(p),cached=terrainHeig
 async function drainPointTerrain(){if(terrainHeightActive>=3||!terrainHeightQueue.length)return;const job=terrainHeightQueue.shift();terrainHeightActive++;try{let hit=await offlineTileHeight(...job.point)||lookupOfflineHeight(...job.point);if(!hit){const p=terrainCoordinate(...job.point,10),tile=await terrainTile(10,p.x,p.y,navigator.onLine&&!window.MPS_BUNDLE);if(tile){const value=sampleTerrainTile(tile,p.u,p.v);if(Number.isFinite(value))hit={elevation:value};}}const result={value:Number.isFinite(hit?.elevation)?hit.elevation:null,at:Date.now(),source:'地形圖資（地表高度）'};terrainHeightCache.set(job.key,result);refreshTerrainLabels();job.resolve(result);}catch{const result={value:null,at:Date.now(),source:'無可用地形圖資'};terrainHeightCache.set(job.key,result);job.resolve(result);}finally{terrainHeightActive--;terrainHeightJobs.delete(job.key);drainPointTerrain();}}
 function schedulePointTerrain(){clearTimeout(terrainScanTimer);terrainScanTimer=setTimeout(async()=>{const objects=state.layers.flatMap(l=>l.objects),points=objects.flatMap(o=>o.points.map((p,i)=>({o,p,i,key:terrainHeightKey(p)})));if(!points.length)return;let done=0,changed=false;const started=Date.now();await Promise.all(points.map(async row=>{const hit=await requestPointTerrain(row.p);if(terrainHeightKey(row.p)===row.key&&Number.isFinite(hit.value)){row.o.pointProperties||=[];row.o.pointProperties[row.i]||={};const props=row.o.pointProperties[row.i];if(props.terrainPosition!==row.key||row.p[2]!==hit.value){if(props.sourceAltitudeMeters===undefined&&Number.isFinite(row.p[2]))props.sourceAltitudeMeters=row.p[2];props.terrainPosition=row.key;props.terrainHeightMeters=hit.value;row.p[2]=hit.value;changed=true;}}done++;if(Date.now()-started>2000&&done%20===0)reportActiveProgress(Math.round(done/points.length*100),'更新各點地表高度');}));if(changed){try{workspaceStorage.setItem(STORE,JSON.stringify(state))}catch{}refreshTerrainLabels();}if(Date.now()-started>2000)reportActiveProgress(100,'地表高度更新完成');},500);}
 if(typeof window!=='undefined'&&!location.search.includes('mps-offline-test=1')){
-const saveBeforeTerrain=save;save=function(...args){saveBeforeTerrain(...args);schedulePointTerrain()};
+const saveBeforeTerrain=save;
+save=function(...args){
+ const result=saveBeforeTerrain(...args);
+ schedulePointTerrain();
+ return result;
+};
 window.addEventListener('online',()=>{for(const [key,value]of terrainHeightCache)if(value.value===null)terrainHeightCache.delete(key);schedulePointTerrain();for(const r of terrainHeightBindings)if(r.node.isConnected)requestPointTerrain(r.p).then(()=>paintTerrainHeight(r));});
 setTimeout(schedulePointTerrain,1000);
 }
