@@ -75,6 +75,7 @@ export async function openWorkspaceStorage(onSaveError = () => {}, namespace = "
     if (!readOnly&&!existingBackups.has(key)) writeBackup(key, value, false)?.catch(() => {});
   }
   return {
+    getSavedAt(key) { return timestamps.get(key) || 0; },
     getItem(key) { return values.get(key) ?? null; },
     setItem(key, value) {
       if(readOnly)throw Error('此工作區以唯讀方式開啟');

@@ -53,12 +53,14 @@ export function combineWorkspaces(local,cloud,makeId){
  return result;
 }
 
-export function connectGoogleWorkspace({mount,capture,restore,validate}){
+export function connectGoogleWorkspace({mount,capture,restore,validate,localSavedAt=()=>0,findRecovery=async()=>null}){
  const panel=document.createElement('fieldset');
- panel.innerHTML='<legend>Google 雲端同步</legend><button type="button" data-login disabled>使用 Google 帳戶登入</button><button type="button" data-logout hidden>登出</button><button type="button" data-push disabled>備份至雲端</button><p data-cloud-time></p><p data-progress hidden><progress max="100" value="0" aria-label="雲端同步進度"></progress> <span></span></p><p role="status" aria-live="polite"></p>';
+ panel.innerHTML='<legend>Google 雲端同步</legend><button type="button" data-login disabled>使用 Google 帳戶登入</button><button type="button" data-logout hidden>登出</button><button type="button" data-push disabled>備份至雲端</button><p data-local-time></p><p data-cloud-time></p><p data-applied></p><button type="button" data-recover hidden>恢復載入前版本</button><p data-progress hidden><progress max="100" value="0" aria-label="雲端同步進度"></progress> <span></span></p><p role="status" aria-live="polite"></p>';
  mount.prepend(panel);
- const [login,logout,push]=panel.querySelectorAll('button');
+ const [login,logout,push,recover]=panel.querySelectorAll('button');
  const status=panel.querySelector('[role=status]'),cloudTime=panel.querySelector('[data-cloud-time]');
+ const localTime=panel.querySelector('[data-local-time]'),applied=panel.querySelector('[data-applied]');
+ let recovery,appliedSummary='';
  const progress=panel.querySelector('progress'),progressLabel=panel.querySelector('[data-progress] span');
  let client,token,expiry,remote,downloaded,busy=false,action='load',requesting=false,generation=0,remembered=false;
  try{remembered=localStorage.getItem(REMEMBER_KEY)==='1'}catch{}
@@ -72,6 +74,7 @@ export function connectGoogleWorkspace({mount,capture,restore,validate}){
  }
  function markApplied(file){
   downloaded=file;
+  appliedSummary=file?'已套用雲端版本 '+(file.version||stamp(file.modifiedTime))+' · '+capture().layers.length+' 個圖層':'';
   try{localStorage.setItem(receiptKey,JSON.stringify(file))}catch{}
  }
  const hasAccess=()=>!!token&&Date.now()<expiry;
@@ -82,6 +85,9 @@ export function connectGoogleWorkspace({mount,capture,restore,validate}){
   const blocked=!!remote&&!sameFile(remote,downloaded);
   push.disabled=!client||busy||requesting||blocked;
   login.disabled=!client||busy||requesting;
+  localTime.textContent=localSavedAt()?'本機儲存時間 '+stamp(localSavedAt()):'本機尚無儲存紀錄';
+  applied.textContent=appliedSummary;
+  recover.hidden=!recovery;recover.disabled=busy||requesting;
   cloudTime.textContent=remote?.modifiedTime?'雲端資料時間 '+stamp(remote.modifiedTime):'';
   if(blocked)push.title='請等候雲端資料自動載入';
   else push.removeAttribute('title');
@@ -125,7 +131,7 @@ export function connectGoogleWorkspace({mount,capture,restore,validate}){
    if(next==='load'){stage(5);notify('正在查詢最新雲端工作區…')}
    remote=await list();
    requireSession();
-   if(remote&&sameFile(remote,savedReceipt()))downloaded=remote;
+   if(remote&&sameFile(remote,savedReceipt()))markApplied(remote);
    paint();
    if(next==='push'&&remote&&!sameFile(remote,downloaded)){
     next='load';
@@ -162,7 +168,8 @@ export function connectGoogleWorkspace({mount,capture,restore,validate}){
     requireSession();
     if(!sameFile(selected,remote)||!sameWorkspace(local,capture()))throw Error('下載期間資料已變更，請點「重新載入雲端」再試。');
     stage(75);notify('正在備份本機並套用雲端圖層…');
-    await restore(cloud,value=>{if(session===generation)stage(value)});
+    const backup=await restore(cloud,value=>{if(session===generation)stage(value)});
+    if(backup)recovery=backup;
     requireSession();
    }
    markApplied(selected);
@@ -200,11 +207,23 @@ export function connectGoogleWorkspace({mount,capture,restore,validate}){
  login.onclick=()=>hasAccess()?run('load'):requestAccess('load');
  logout.onclick=()=>{
   generation++;requesting=false;token=remote=downloaded=null;remember(false);
-  logout.hidden=true;progress.parentElement.hidden=true;
+  logout.hidden=true;appliedSummary='';progress.parentElement.hidden=true;
   login.textContent='使用 Google 帳戶登入';notify('已停止雲端連線。');paint();
  };
  push.onclick=()=>run(hasAccess()?'push':'load');
- return ()=>{};
+ recover.onclick=async()=>{
+  if(busy||!recovery||!confirm('恢復雲端載入前的本機工作區？目前工作區也會保留一份本機備份。'))return;
+  busy=true;paint();
+  try{
+   await restore(recovery.state,undefined,true);
+   appliedSummary='已恢復本機版本 · '+capture().layers.length+' 個圖層';
+   notify('已恢復載入前的工作區，資料已儲存在本機。');
+  }catch(error){notify('復原未完成。'+error.message)}
+  finally{busy=false;paint()}
+ };
+ findRecovery().then(record=>{if(!recovery&&record)recovery=record;paint()}).catch(()=>{});
+ paint();
+ return paint;
 }
 
 export function validUserCode(code) {

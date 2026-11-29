@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {connectGoogleWorkspace} from '../G/google-workspace.mjs';
+import {ObjectSpatialIndex,diffVisible} from '../G/spatial-objects.mjs';
+import {printRaster} from '../G/print-raster.mjs';
+
+test('current release loads Drive data, remembers it and restores the pre-load project', async () => {
+ const storage=new Map();
+ const cloud={layers:[{id:'cloud',objects:[{}]}]};
+ const previous={layers:[{id:'local',objects:[]}]};
+ let local=previous, oauth, script, writable=false, restores=0, writes=0;
+ const controls=Array.from({length:4},()=>({removeAttribute(){}}));
+ const nodes={'[role=status]':{},'[data-cloud-time]':{},'[data-local-time]':{},'[data-applied]':{},progress:{parentElement:{}},'[data-progress] span':{}};
+ globalThis.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
+ globalThis.document={head:{append:node=>script=node},createElement:()=>({querySelectorAll:()=>controls,querySelector:key=>nodes[key]})};
+ globalThis.google={accounts:{oauth2:{initTokenClient(options){oauth=options.callback;return{requestAccessToken(){}}}}}};
+ globalThis.confirm=()=>true;
+ globalThis.fetch=async(url,options)=>{
+  if(options.method)writes++;
+  return {ok:true,json:async()=>url.includes('alt=media')?cloud:{files:[{id:'a',version:'2',modifiedTime:'2026-12-01T00:00:00Z'}]}};
+ };
+ connectGoogleWorkspace({mount:{prepend(){}},capture:()=>structuredClone(local),validate:value=>value,localSavedAt:()=>Date.now(),
+  restore:async(data,progress)=>{
+   if(!writable)throw Error('storage failed');
+   const before=local;
+   progress?.(90);
+   local=data;restores++;
+   return {state:before};
+  }});
+ script.onload();
+ controls[0].onclick();oauth({access_token:'fixture',expires_in:3600});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert(controls[2].disabled);
+ assert.match(nodes['[role=status]'].textContent,/storage failed/);
+ assert(!storage.has('mps-google-workspace-applied'));
+ writable=true;
+ await controls[0].onclick();
+ assert.equal(nodes.progress.value,100);
+ assert(!controls[2].disabled);
+ assert(!controls[3].hidden);
+ assert.match(nodes['[data-applied]'].textContent,/2.*1 個圖層/);
+ assert.match(nodes['[data-local-time]'].textContent,/本機儲存時間/);
+ await controls[3].onclick();
+ assert.deepEqual(local,previous);
+ assert.equal(restores,2);
+ assert.equal(writes,0);
+});
+
+test('visibility toggles reuse the index for many layers', () => {
+ const layers=Array.from({length:150},(_,l)=>({id:String(l),visible:true,objects:Array.from({length:60},(_,i)=>({id:l+':'+i,points:[[25,121]]}))}));
+ const index=new ObjectSpatialIndex(layers),bounds={west:120,east:122,south:24,north:26};
+ const original=index.query(bounds);
+ assert.equal(original.length,9000);
+ layers[0].visible=false;
+ const diff=diffVisible(new Map(original.map(item=>[item.key,item])),index.query(bounds));
+ assert.equal(diff.removed.length,60);
+ assert.equal(diff.added.length,0);
+});
+
+test('print preview retries only missing tiles and applies opacity to the raster', async () => {
+ let failedUrl,requests=0,marks=0;
+ const draws=[];
+ globalThis.document={createElement:()=>({getContext:()=>({drawImage(){draws.push(this.globalAlpha)},fillRect(){marks++}}),toDataURL:()=> 'data:image/png;base64,test'})};
+ globalThis.L={imageOverlay:(url,bounds,options)=>({url,bounds,options})};
+ globalThis.createImageBitmap=async()=>({close(){}});
+ const bounds={getWest:()=>120,getEast:()=>122,getNorth:()=>26,getSouth:()=>24};
+ const map={getSize:()=>({x:256,y:256}),getBounds:()=>bounds,containerPointToLatLng:([x,y])=>({lat:26-y/128,lng:120+x/128})};
+ globalThis.fetch=async url=>{requests++;failedUrl??=url;return {ok:url!==failedUrl,blob:async()=>new Blob()}};
+ const cache=new Map();
+ const incomplete=await printRaster(map,'street',.75,undefined,cache);
+ assert.equal(incomplete.mpsMissingTiles,1);assert(marks>0);assert(draws.every(alpha=>alpha===.75));
+ const before=requests;
+ globalThis.fetch=async()=>{requests++;return{ok:true,blob:async()=>new Blob()}};
+ assert.equal((await printRaster(map,'street',.75,undefined,cache)).mpsMissingTiles,0);
+ assert.equal(requests-before,1);
+});
+
+test('app and PWA shell versions align and cached files exist', () => {
+ const file=name=>new URL('../G/'+name,import.meta.url);
+ const index=fs.readFileSync(file('index.html'),'utf8'),worker=fs.readFileSync(file('sw.js'),'utf8');
+ const version=/workspace\.js\?v=(\d+)/.exec(index)?.[1];
+ assert(version);assert(worker.includes('map-workspace-google-v'+version));
+ assert(worker.includes('workspace.js?v='+version));
+ for(const path of JSON.parse(fs.readFileSync(file('offline-files.json'),'utf8')))assert(fs.existsSync(file(path)),path);
+ const source=fs.readFileSync(file('workspace.js'),'utf8');
+ const start=source.indexOf('const saveBeforeTerrain=save;'),end=source.indexOf('\n};',start)+3;
+ assert.equal(vm.runInNewContext(source.slice(start,end)+'\nsave()', {save:()=>true,schedulePointTerrain(){}}),true);
+});

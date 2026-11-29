@@ -350,3 +350,6 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
 
 #layer-list{max-height:min(48vh,400px);overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y}
 .layer-object-scroll,.layer-group-scroll{max-height:min(38vh,280px);overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y}
+
+#workspace .section-body{animation:none}
+#workspace fieldset{margin-inline:0}
