@@ -65,7 +65,7 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
     return () => {};
   }
   let client, token, expiry, remote, lastSynced, timer, busy = false, generation = 0;
-  let remembered=false,requestedAction='sync',savedBackupDay='';
+  let remembered=false,requestedAction='sync',savedBackupDay='',pendingPull=false;
   try{remembered=localStorage.getItem(REMEMBER_KEY)==='1'}catch{}
   const notify = text => status.textContent = text;
   function remember(value){
@@ -202,13 +202,17 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
       catch(error){if(session===generation)notify('工作區已同步；自動版本備份未完成。'+error.message);return}
       if(session===generation)notify('已同步並備份至 Google Drive');
     } catch(error) { if(session===generation)notify(error.message); }
-    finally {busy=false;}
+    finally {
+      busy=false;
+      if(pendingPull){pendingPull=false;if(session===generation)pullFromDrive()}
+    }
   };
   async function pullFromDrive(){
-    if(busy)return;
+    if(busy){pendingPull=true;notify('目前正在同步，完成後會下載雲端工作區。');return}
     if(!hasAccess()){requestAccess('pull');return}
     busy=true;
     pull.disabled=true;
+    notify('正在讀取 Google Drive 工作區…');
     const session=generation;
     try{
       const current=await list();
@@ -233,7 +237,8 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
       }
       if(session!==generation)return;
       remote=current;lastSynced=capture();review.hidden=true;
-      notify('已下載雲端工作區至這台裝置。');
+      const objects=cloud.layers.reduce((total,layer)=>total+layer.objects.length,0);
+      notify('已下載並儲存至此裝置：'+cloud.layers.length+' 個圖層、'+objects+' 個物件。');
     }catch(error){if(session===generation)notify(error.message)}
     finally{busy=false;pull.disabled=!client}
   }
@@ -281,7 +286,7 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
     client.requestAccessToken({prompt:selectAccount||!remembered?'select_account':''});
   }
   login.onclick=()=>requestAccess('sync',hasAccess());
-  logout.onclick = () => { generation++; remember(false); token = remote = lastSynced = null; login.textContent='使用 Google 帳戶登入'; clearTimeout(timer); if(dialog.open)dialog.close('cancel'); review.hidden=true; logout.hidden=backup.hidden=true; notify('已停止雲端同步'); };
+  logout.onclick = () => { generation++; pendingPull=false; remember(false); token = remote = lastSynced = null; login.textContent='使用 Google 帳戶登入'; clearTimeout(timer); if(dialog.open)dialog.close('cancel'); review.hidden=true; logout.hidden=backup.hidden=true; notify('已停止雲端同步'); };
   window.addEventListener('focus',sync);
   window.addEventListener('online',sync);
   setInterval(()=>{if(!document.hidden)sync();},60000);

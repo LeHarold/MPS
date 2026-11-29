@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=230';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=230';
+import {mountRegionalAirways} from './regional-airways.mjs?v=231';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=231';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=230';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=231';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=230';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=231';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=230';
+import {printRaster} from './print-raster.mjs?v=231';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=230';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=231';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=230';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=231';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -67,7 +67,7 @@ const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{m
 const waypointPicker=createWaypointPicker({map,group:fixes,onLocate:p=>toggleLocate({key:'waypoint:'+p.id,name:p.name,points:[p.position],panel:'waypoints-panel'}),onReveal:p=>revealWorkspaceItem('waypoint:'+p.id),isLocated:p=>locatedTarget?.key==='waypoint:'+p.id,onDistance:(line,a,b)=>{state.settings.distanceLabels||={};const key=[a.id,b.id].sort().join("|");const record=state.settings.distanceLabels[key]||={points:[a.position,b.position]};enableDistanceDrag(line,record)},getSettings:()=>state.settings,formatPair:pair,onChange:()=>{save();renderInstruments()},onPick:(p,name)=>{if(tool==='compass'){pickCompass(p);return true}if(tool!=='tape')return false;pickTape(p,name);return true},onCopy:(category,points)=>{if(!points.length)return toast('此類尚未選取航點');snapshot();const layer={id:uid(),name:category+' 航點副本',visible:true,objects:points.map(p=>({id:uid(),type:'point',name:p.name,description:p.station+'\n'+p.frequency+'\n來源：'+p.source,points:[clone(p.position)],color:state.settings.color}))};state.layers.push(layer);state.activeLayerId=layer.id;save('已建立可修改的航點副本圖層');renderLayers();renderObjects();openPanel('layers-panel')}});
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500);$('notice').textContent=text}
 let saveRevision=0,lastProjectSave=null;
-function save(message){if(location.search.includes('mps-offline-test=1'))return;renderUndoHistory();try{const revision=++saveRevision;$('saved').textContent='儲存中…';workspaceStorage.setItem(STORE,JSON.stringify(state)).then(ok=>{if(revision!==saveRevision)return;$('saved').textContent=ok?'已儲存':'儲存失敗';if(ok){lastProjectSave=new Date();scheduleGoogleSync();if(message)toast(message);}});}catch{$('saved').textContent='儲存失敗';toast('本機儲存空間不足，請下載專案備份')}}
+function save(message){if(location.search.includes('mps-offline-test=1'))return Promise.resolve(false);renderUndoHistory();try{const revision=++saveRevision;$('saved').textContent='儲存中…';return workspaceStorage.setItem(STORE,JSON.stringify(state)).then(ok=>{if(revision!==saveRevision)return ok;$('saved').textContent=ok?'已儲存':'儲存失敗';if(ok){lastProjectSave=new Date();scheduleGoogleSync();if(message)toast(message);}return ok;});}catch{$('saved').textContent='儲存失敗';toast('本機儲存空間不足，請下載專案備份');return Promise.resolve(false)}}
 function snapshot(hint){future=[];if($('redo'))$('redo').disabled=true;const before=clone(state);actionTimes.set(before,Date.now());if(typeof hint==='string')actionHints.set(before,hint);history.push(before);if(history.length>35)history.shift();$('undo').disabled=false}
 function activeLayer(){return state.layers.find(l=>l.id===state.activeLayerId)||state.layers[0]}
 function getObject(id=selected){for(const layer of state.layers){const object=layer.objects.find(o=>o.id===id);if(object)return{layer,object}}return null}
@@ -979,7 +979,7 @@ let backupHistory=null;try{backupHistory=await openBackupHistory(bundleNamespace
 const backupButton=$('save-project');backupButton.title='備份與還原';backupButton.setAttribute('aria-label','備份與還原');
 const backupDialog=document.createElement('dialog');backupDialog.id='backup-center';backupDialog.innerHTML='<div class="ux-dialog-heading"><h2>備份與還原</h2><button id="backup-center-close">關閉</button></div><p id="backup-last-time" role="status"></p><label>備份名稱<input id="backup-version-name" placeholder="可填工作名稱或備註"></label><div class="row"><button id="backup-create-download" class="primary">建立備份並下載 JSON</button><button id="backup-create-local">建立本機版本</button><button id="backup-restore-file">從 JSON 還原</button></div><p>備份包含所有圖層、參考圖層勾選、航路／航點選項、群組、位置、點大小與完整設定。下載 JSON 可帶到其他裝置；還原前自動建立保護版本。</p><p id="backup-center-status" role="status"></p><h3>版本清單</h3><div id="backup-version-list"></div><details id="backup-legacy"><summary>命名專案</summary><div id="backup-legacy-content"></div></details>';document.body.append(backupDialog);
 $('backup-legacy-content').append(projectName,storeProject,$('project-library'));const backupEntry=document.createElement('button');backupEntry.textContent='開啟備份與還原';backupEntry.onclick=()=>backupButton.click();$('files-panel').querySelector('.section-body').append(backupEntry);for(const id of ['project-download','project-open','save-project'])$(id).onclick=()=>backupButton.click();
-async function createBackupVersion(reason='手動備份',downloadFile=false){if(!backupHistory)throw Error('此瀏覽器無法開啟版本儲存空間，請改用匯出 JSON');const now=new Date().toISOString(),data=captureCompleteProject();data.savedAt=now;reportActiveProgress(30,'儲存完整設定');const record={id:uid(),name:reason==='手動備份'?($('backup-version-name').value.trim()||reason):reason,reason,createdAt:now,state:data};await backupHistory.put(record);reportActiveProgress(85,'完成備份版本');state.settings.lastBackupAt=now;save();if(downloadFile)download(JSON.stringify(data,null,2),'MPS-backup-'+now.replace(/[:.]/g,'-')+'.json','application/json');return record}
+async function createBackupVersion(reason='手動備份',downloadFile=false,{markProject=true}={}){if(!backupHistory)throw Error('此瀏覽器無法開啟版本儲存空間，請改用匯出 JSON');const now=new Date().toISOString(),data=captureCompleteProject();data.savedAt=now;reportActiveProgress(30,'儲存完整設定');const record={id:uid(),name:reason==='手動備份'?($('backup-version-name').value.trim()||reason):reason,reason,createdAt:now,state:data};await backupHistory.put(record);reportActiveProgress(85,'完成備份版本');if(markProject){state.settings.lastBackupAt=now;save()}if(downloadFile)download(JSON.stringify(data,null,2),'MPS-backup-'+now.replace(/[:.]/g,'-')+'.json','application/json');return record}
 function backupDate(value){return new Date(value).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})}
 async function renderBackupVersions(){const root=$('backup-version-list');root.replaceChildren();if(lastProjectSave){const saved=document.createElement('p');saved.textContent='最近成功保存工作區 '+backupDate(lastProjectSave);root.append(saved);}if(!backupHistory){$('backup-center-status').textContent='版本儲存空間無法使用；仍可下載 JSON。';$('backup-last-time').textContent='無可讀取的版本記錄';return}const versions=await backupHistory.list();$('backup-last-time').textContent=versions.length?'最後備份：'+backupDate(versions[0].createdAt)+'（台北時間）':'尚未建立備份';if(!versions.length){const p=document.createElement('p');p.textContent='尚無版本。建立第一份備份後會顯示於此。';root.append(p)}for(const record of versions){const row=document.createElement('div');row.className='backup-version';const title=document.createElement('b'),detail=document.createElement('small'),actions=document.createElement('div');title.textContent=record.name;detail.textContent=backupDate(record.createdAt)+' · '+record.reason+' · '+record.state.layers.length+' 圖層';actions.className='row';for(const[action,handler]of [['預覽後還原',async()=>{const info=record.state.layers.map(layer=>layer.name+'（'+layer.objects.length+'）').join('、');if(!confirm('還原「'+record.name+'」？\n'+backupDate(record.createdAt)+'\n圖層：'+info))return;const validated=validateProject(clone(record.state));await createBackupVersion('還原前自動保護');snapshot();state=validated;selected=null;$('editor-panel').hidden=true;setTool('pan');sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();await renderBackupVersions();$('backup-center-status').textContent='已還原 '+record.name+'；還原前狀態已保留。'}],['下載 JSON',()=>download(JSON.stringify(record.state,null,2),'MPS-backup-'+record.createdAt.replace(/[:.]/g,'-')+'.json','application/json')],['刪除版本',async()=>{await backupHistory.remove(record.id);await renderBackupVersions();$('backup-center-status').textContent='已刪除此版本；目前地圖未更動。'}]]){const b=document.createElement('button');b.textContent=action;b.onclick=async()=>{try{await handler()}catch(e){$('backup-center-status').textContent=e.message}};actions.append(b)}row.append(title,detail,actions);root.append(row)}}
 backupButton.onclick=async()=>{backupDialog.showModal();$('backup-center-status').textContent='';await renderBackupVersions();renderLibrary()};$('backup-center-close').onclick=()=>backupDialog.close();for(const[id,downloadFile]of [['backup-create-download',true],['backup-create-local',false]])$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{if(!backupHistory&&downloadFile){download(JSON.stringify({...captureCompleteProject(),savedAt:new Date().toISOString()},null,2),'MPS-backup.json','application/json');$('backup-center-status').textContent='已送出 JSON 下載；未建立本機版本。'}else{await createBackupVersion('手動備份',downloadFile);await renderBackupVersions();$('backup-center-status').textContent=downloadFile?'備份版本已建立，並送出 JSON 下載。':'本機備份版本已建立。'}}catch(e){$('backup-center-status').textContent='備份未完成：'+e.message}finally{b.disabled=false}};$('backup-restore-file').onclick=()=>$('project-file').click();
@@ -1342,7 +1342,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v230（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v231（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2372,11 +2372,22 @@ if(typeof document!=='undefined'&&!offlineBundle){
    restore:async data=>{
      const incoming=validateProject(data);
      const prior=state,serialized=JSON.stringify(state);
-     if(backupHistory)await createBackupVersion('雲端同步前自動保護');
+     if(backupHistory)await createBackupVersion('雲端同步前自動保護',false,{markProject:false});
      else download(serialized,'MPS-before-cloud-sync.json','application/json');
      if(state!==prior||JSON.stringify(state)!==serialized)throw Error('本機資料已變更，請重新比較。');
-     snapshot();state=incoming;selected=null;$('editor-panel').hidden=true;
-     sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();
+     const priorSelection=selected,editorHidden=$('editor-panel').hidden;
+     snapshot();
+     state=incoming;selected=null;$('editor-panel').hidden=true;
+     try{
+      sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();
+      if(!await save())throw Error('無法在此裝置儲存雲端工作區。');
+     }catch(error){
+      if(state===incoming){
+       state=prior;selected=priorSelection;$('editor-panel').hidden=editorHidden;
+       refreshUI();restoreLayout();restoreCompleteProject();await save();
+      }
+      throw error;
+     }
    }
  });
 }
