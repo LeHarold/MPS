@@ -3,11 +3,60 @@ const CONFIG = {clientId: '453678468119-o464ltbg6l8d5ofk1vgjiao6p7t1ofe6.apps.go
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE = 'mps-google-workspace.json';
 
-export function connectGoogleWorkspace({mount, capture, restore}) {
+const plain=value=>value&&typeof value==='object'&&!Array.isArray(value);
+const keys=(a,b)=>new Set([...Object.keys(a||{}),...Object.keys(b||{})]);
+const own=(object,key)=>Object.prototype.hasOwnProperty.call(object||{},key);
+export function sameWorkspace(a,b){
+ if(Object.is(a,b))return true;
+ if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((value,index)=>sameWorkspace(value,b[index]));
+ return !!(plain(a)&&plain(b)&&[...keys(a,b)].every(key=>own(a,key)&&own(b,key)&&sameWorkspace(a[key],b[key])));
+}
+export function compareWorkspaces(local,cloud){
+ const cloudLayers=new Map(cloud.layers.map(layer=>[layer.id,layer]));
+ const localIds=new Set(local.layers.map(layer=>layer.id));
+ return {
+  localOnly:local.layers.filter(layer=>!cloudLayers.has(layer.id)).map(layer=>layer.name),
+  cloudOnly:cloud.layers.filter(layer=>!localIds.has(layer.id)).map(layer=>layer.name),
+  changed:local.layers.filter(layer=>cloudLayers.has(layer.id)&&!sameWorkspace(layer,cloudLayers.get(layer.id))).map(layer=>layer.name),
+  settings:[...keys(local.settings,cloud.settings)].filter(key=>!sameWorkspace(local.settings?.[key],cloud.settings?.[key])).length,
+  instruments:!sameWorkspace(local.instruments,cloud.instruments)
+ };
+}
+export function combineWorkspaces(local,cloud,makeId){
+ const result=structuredClone(local),localLayers=new Map(local.layers.map(layer=>[layer.id,layer]));
+ const added=structuredClone(cloud.layers.filter(layer=>!sameWorkspace(layer,localLayers.get(layer.id))));
+ const usedLayers=new Set([...local.layers,...cloud.layers].map(layer=>layer.id));
+ const usedObjects=new Set([...local.layers,...cloud.layers].flatMap(layer=>layer.objects.map(object=>object.id)));
+ const occupied=new Set(local.layers.flatMap(layer=>layer.objects.map(object=>object.id)));
+ const ids=new Map();
+ function fresh(used){let id;do{id=makeId()}while(used.has(id));used.add(id);return id}
+ for(const layer of added){
+  if(localLayers.has(layer.id)){layer.id=fresh(usedLayers);layer.name+='（雲端）'}
+  for(const object of layer.objects)if(occupied.has(object.id)){
+   const old=object.id;object.id=fresh(usedObjects);ids.set(old,object.id);
+  }
+ }
+ for(const layer of added)for(const object of layer.objects)for(const props of object.pointProperties||[]){
+  if(ids.has(props?.mom?.objectId))props.mom.objectId=ids.get(props.mom.objectId);
+ }
+ function fill(a,b){
+  if(!plain(a)||!plain(b))return;
+  for(const key of Object.keys(b)){
+   if(['__proto__','constructor','prototype'].includes(key))continue;
+   if(!own(a,key))a[key]=structuredClone(b[key]);else fill(a[key],b[key]);
+  }
+ }
+ result.layers.push(...added);
+ fill(result.settings,cloud.settings);
+ fill(result.instruments,cloud.instruments);
+ return result;
+}
+
+export function connectGoogleWorkspace({mount, capture, restore, validate, makeId, exportBackup}) {
   const panel = document.createElement('fieldset');
-  panel.innerHTML = '<legend>Google 雲端同步</legend><button type="button">使用 Google 帳戶登入</button><button type="button" hidden>登出</button><p role="status"></p>';
+  panel.innerHTML = '<legend>Google 雲端同步</legend><button type="button">使用 Google 帳戶登入</button><button type="button" hidden>登出</button><button type="button" data-review hidden>比較同步差異</button><button type="button" data-backup hidden>下載同步前的雲端備份</button><p role="status"></p>';
   mount.prepend(panel);
-  const [login, logout] = panel.querySelectorAll('button');
+  const [login, logout, review, backup] = panel.querySelectorAll('button');
   const status = panel.querySelector('[role=status]');
   if (!CONFIG.clientId) {
     login.disabled = true;
@@ -24,48 +73,109 @@ export function connectGoogleWorkspace({mount, capture, restore}) {
     if (!response.ok) throw Error('Google Drive 同步失敗（' + response.status + '）');
     return response.json();
   };
+  backup.onclick=async()=>{
+    try{
+      const params=new URLSearchParams({spaces:'appDataFolder',q:"name contains 'mps-before-sync-' and trashed = false",fields:'files(id,name)',orderBy:'createdTime desc',pageSize:'1'});
+      const file=(await call('drive/v3/files?'+params)).files[0];
+      if(!file){notify('此帳戶沒有同步前的雲端備份。');return}
+      exportBackup(await call('drive/v3/files/'+file.id+'?alt=media'),file.name);
+    }catch(error){notify(error.message)}
+  };
   const list = async () => {
     const params = new URLSearchParams({spaces:'appDataFolder',q:"name = '" + FILE + "' and trashed = false",fields:'files(id,modifiedTime)',orderBy:'modifiedTime desc',pageSize:'1'});
     return (await call('drive/v3/files?' + params)).files[0];
   };
-  const sync = async () => {
-    if (!token || busy) return;
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','google-compare-title');
+  dialog.innerHTML='<form method="dialog"><h2 id="google-compare-title">比較本機與 Google Drive</h2><div data-differences></div><p>兩邊都保留會合併圖層，同一圖層有不同版本時會分開保存。衝突設定以本機為主，可在同步設定下載雲端原版。</p><div class="row"><button value="local">以本機為主</button><button value="cloud">以雲端為主</button><button value="both">兩邊都保留</button><button value="cancel">稍後</button></div></form>';
+  document.body.append(dialog);
+  function choose(local,cloud){
+    const diff=compareWorkspaces(local,cloud),root=dialog.querySelector('[data-differences]');
+    root.replaceChildren();
+    for(const [title,names] of [['僅本機有',diff.localOnly],['僅雲端有',diff.cloudOnly],['兩邊不同',diff.changed]]){
+      const row=document.createElement('p');
+      row.textContent=title+' '+names.length+' 個圖層'+(names.length?' · '+names.join('、'):'');
+      root.append(row);
+    }
+    const row=document.createElement('p');
+    row.textContent='不同設定 '+diff.settings+' 項'+(diff.instruments?'，尺規設定有差異':'')+'。';
+    root.append(row);
+    return new Promise(resolve=>{
+      dialog.returnValue='cancel';
+      dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true});
+      dialog.showModal();
+    });
+  }
+  const upload=async(project,file,name=FILE)=>{
+    const boundary='mps-'+crypto.randomUUID();
+    const metadata=file?{}:{name,parents:['appDataFolder']};
+    const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(project)+'\r\n--'+boundary+'--';
+    return call('upload/drive/v3/files'+(file?'/'+file.id:'')+'?uploadType=multipart&fields=id,modifiedTime',{method:file?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+  };
+  const sameFile=(a,b)=>a?.id===b?.id&&a?.modifiedTime===b?.modifiedTime;
+  const sync = async (manual=false) => {
+    if (!token || busy || (manual!==true&&!review.hidden)) return;
     busy = true;
     const session = generation;
     try {
-      const current = await list();
-      if (session !== generation) return;
-      const local = JSON.stringify(capture());
-      if (current && (!remote || current.modifiedTime !== remote.modifiedTime)) {
-        const snapshot = await call('drive/v3/files/' + current.id + '?alt=media');
-        if (session !== generation) return;
-        if ((lastSynced && local !== lastSynced) ||
-            (!lastSynced && JSON.stringify(snapshot) !== local &&
-              !confirm('此 Google 帳戶已有工作區。是否先保留本機復原版本，再載入雲端工作區？'))) {
-          notify('本機與雲端都有變更，已暫停同步。');
-          return;
+      const current=await list();
+      if(session!==generation)return;
+      let local=capture();
+      if(current&&!sameFile(current,remote)){
+        const cloud=validate(await call('drive/v3/files/'+current.id+'?alt=media'));
+        if(session!==generation)return;
+        local=capture();
+        if(sameWorkspace(local,cloud)){lastSynced=local;remote=current;}
+        else if(lastSynced&&sameWorkspace(local,lastSynced)){
+          await restore(cloud);lastSynced=capture();remote=current;
+        }else{
+          review.hidden=false;
+          const choice=await choose(local,cloud);
+          if(session!==generation)return;
+          if(!['local','cloud','both'].includes(choice)){
+            review.hidden=false;notify('已暫停同步，請選擇要保留的版本。');return;
+          }
+          const latest=await list();
+          if(session!==generation)return;
+          if(!sameFile(current,latest)||!sameWorkspace(local,capture())){
+            review.hidden=false;notify('比較期間資料已變更，請重新比較。');return;
+          }
+          if(choice==='cloud'){
+            await restore(cloud);remote=current;lastSynced=capture();
+          }else{
+            const chosen=validate(choice==='both'?combineWorkspaces(local,cloud,makeId):local);
+            await upload(cloud,null,'mps-before-sync-'+new Date().toISOString()+'.json');
+            if(session!==generation)return;
+            if(!sameWorkspace(local,capture())||!sameFile(current,await list())){
+              review.hidden=false;notify('資料已變更，請重新比較。');return;
+            }
+            if(session!==generation)return;
+            remote=await upload(chosen,current);
+            if(session!==generation)return;
+            if(choice==='both'){
+              if(!sameWorkspace(local,capture())){
+                remote=null;review.hidden=false;notify('本機已有新修改，請重新比較後套用合併結果。');return;
+              }
+              await restore(chosen);
+            }
+            lastSynced=choice==='both'?capture():chosen;
+          }
         }
-        await restore(snapshot);
-        lastSynced = JSON.stringify(capture());
-        remote = current;
-      } else if (local !== lastSynced) {
-        if(!lastSynced&&!current&&!confirm('此帳戶沒有雲端工作區。將目前工作區存入這個 Google 帳戶？')){
-          token=null;logout.hidden=true;notify('已取消 Google Drive 初始化。');return;
+      }else if(!sameWorkspace(local,lastSynced)){
+        if(!current&&lastSynced){review.hidden=false;notify('雲端工作區已移除，請重新登入後確認。');return}
+        if(!current&&!confirm('此帳戶沒有雲端工作區。將目前工作區存入這個 Google 帳戶？')){
+          review.hidden=false;notify('已暫停同步，尚未建立雲端工作區。');return;
         }
-        const boundary = 'mps-' + crypto.randomUUID();
-        const metadata = remote ? {} : {name:FILE, parents:['appDataFolder']};
-        const body = '--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+local+'\r\n--'+boundary+'--';
-        const saved = await call('upload/drive/v3/files'+(remote?'/'+remote.id:'')+'?uploadType=multipart&fields=id,modifiedTime',{
-          method:remote?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
-        });
-        if (session !== generation) return;
-        remote = saved;
-        lastSynced = local;
+        const saved=await upload(local,current);
+        if(session!==generation)return;
+        remote=saved;lastSynced=local;
       }
+      review.hidden=true;
       notify('已同步至 Google Drive');
-    } catch (error) { notify(error.message); }
-    finally { busy = false; }
+    } catch(error) { if(session===generation)notify(error.message); }
+    finally {busy=false;}
   };
+  review.onclick=()=>sync(true);
   const schedule = () => { clearTimeout(timer); if (token) timer = setTimeout(sync, 1200); };
   login.disabled = true;
   const script = document.createElement('script');
@@ -74,16 +184,17 @@ export function connectGoogleWorkspace({mount, capture, restore}) {
     client = google.accounts.oauth2.initTokenClient({
       client_id:CONFIG.clientId,scope:SCOPE,
       callback:response => {
+        if (busy) { notify('目前正在比較或同步，請稍後登入。'); return; }
         if (!response.access_token) { notify('無法登入 Google'); return; }
         generation++;
         token=response.access_token; expiry=Date.now()+Number(response.expires_in)*1000;
-        remote=lastSynced=null; logout.hidden=false; sync();
+        remote=lastSynced=null; logout.hidden=backup.hidden=false; sync();
       },
       error_callback:()=>notify('Google 登入未完成。')
     });
     login.disabled = false;
-    if(!sessionStorage.getItem('mps-google-prompted')){
-      sessionStorage.setItem('mps-google-prompted','1');
+    let prompted=false;try{prompted=!!sessionStorage.getItem('mps-google-prompted');sessionStorage.setItem('mps-google-prompted','1')}catch{}
+    if(!prompted){
       const section=mount.closest('details');
       if(section)section.open=true;
       notify('登入後可在此帳戶的 Google Drive 同步工作區。');
@@ -92,7 +203,7 @@ export function connectGoogleWorkspace({mount, capture, restore}) {
   script.onerror = () => notify('無法載入 Google 登入。');
   document.head.append(script);
   login.onclick = () => client.requestAccessToken({prompt:'select_account'});
-  logout.onclick = () => { generation++; token = remote = lastSynced = null; clearTimeout(timer); logout.hidden=true; notify('已停止雲端同步'); };
+  logout.onclick = () => { generation++; token = remote = lastSynced = null; clearTimeout(timer); if(dialog.open)dialog.close('cancel'); review.hidden=true; logout.hidden=backup.hidden=true; notify('已停止雲端同步'); };
   window.addEventListener('focus',sync);
   window.addEventListener('online',sync);
   setInterval(()=>{if(!document.hidden)sync();},60000);
