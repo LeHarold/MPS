@@ -2,6 +2,7 @@
 const CONFIG = {clientId: '453678468119-o464ltbg6l8d5ofk1vgjiao6p7t1ofe6.apps.googleusercontent.com', userCodes: []};
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE = 'mps-google-workspace.json';
+const REMEMBER_KEY='mps-google-drive-connected';
 
 const plain=value=>value&&typeof value==='object'&&!Array.isArray(value);
 const keys=(a,b)=>new Set([...Object.keys(a||{}),...Object.keys(b||{})]);
@@ -54,9 +55,9 @@ export function combineWorkspaces(local,cloud,makeId){
 
 export function connectGoogleWorkspace({mount, capture, restore, validate, makeId, exportBackup}) {
   const panel = document.createElement('fieldset');
-  panel.innerHTML = '<legend>Google 雲端同步</legend><button type="button">使用 Google 帳戶登入</button><button type="button" hidden>登出</button><button type="button" data-review hidden>比較同步差異</button><button type="button" data-backup hidden>下載同步前的雲端備份</button><p role="status"></p>';
+  panel.innerHTML = '<legend>Google 雲端同步</legend><button type="button">使用 Google 帳戶登入</button><button type="button" hidden>登出</button><button type="button" data-pull disabled>雲端更新</button><button type="button" data-review hidden>比較同步差異</button><button type="button" data-backup hidden>下載最近的雲端備份</button><p role="status"></p>';
   mount.prepend(panel);
-  const [login, logout, review, backup] = panel.querySelectorAll('button');
+  const [login, logout, pull, review, backup] = panel.querySelectorAll('button');
   const status = panel.querySelector('[role=status]');
   if (!CONFIG.clientId) {
     login.disabled = true;
@@ -64,20 +65,34 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
     return () => {};
   }
   let client, token, expiry, remote, lastSynced, timer, busy = false, generation = 0;
+  let remembered=false,requestedAction='sync',savedBackupDay='';
+  try{remembered=localStorage.getItem(REMEMBER_KEY)==='1'}catch{}
   const notify = text => status.textContent = text;
+  function remember(value){
+    remembered=value;
+    try{if(value)localStorage.setItem(REMEMBER_KEY,'1');else localStorage.removeItem(REMEMBER_KEY)}catch{}
+  }
+  function hasAccess(){return !!token&&Date.now()<expiry}
+  function needsAccess(){
+    token=null;
+    login.textContent='重新連線 Google';
+    notify('同步設定已保留。點「重新連線 Google」繼續備份，或點「雲端更新」下載。');
+  }
   const call = async (path, options = {}) => {
     if (!token || Date.now() >= expiry) throw Error('Google 登入已到期，請重新登入。');
     const response = await fetch('https://www.googleapis.com/' + path, {
       ...options, headers: {...options.headers, Authorization: 'Bearer ' + token}
     });
+    if(response.status===401){needsAccess();throw Error('Google 授權已到期，請重新連線。');}
     if (!response.ok) throw Error('Google Drive 同步失敗（' + response.status + '）');
     return response.json();
   };
   backup.onclick=async()=>{
+    if(!hasAccess()){requestAccess('backup');return}
     try{
-      const params=new URLSearchParams({spaces:'appDataFolder',q:"name contains 'mps-before-sync-' and trashed = false",fields:'files(id,name)',orderBy:'createdTime desc',pageSize:'1'});
+      const params=new URLSearchParams({spaces:'appDataFolder',q:"(name contains 'mps-before-sync-' or name contains 'mps-auto-backup-') and trashed = false",fields:'files(id,name)',orderBy:'createdTime desc',pageSize:'1'});
       const file=(await call('drive/v3/files?'+params)).files[0];
-      if(!file){notify('此帳戶沒有同步前的雲端備份。');return}
+      if(!file){notify('此帳戶尚無可下載的雲端備份。');return}
       exportBackup(await call('drive/v3/files/'+file.id+'?alt=media'),file.name);
     }catch(error){notify(error.message)}
   };
@@ -112,9 +127,20 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
     const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(project)+'\r\n--'+boundary+'--';
     return call('upload/drive/v3/files'+(file?'/'+file.id:'')+'?uploadType=multipart&fields=id,modifiedTime',{method:file?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
   };
+  async function keepDailyBackup(project,session){
+    const day=new Date().toISOString().slice(0,10);
+    if(savedBackupDay===day)return;
+    const name='mps-auto-backup-'+day+'.json';
+    const params=new URLSearchParams({spaces:'appDataFolder',q:"name = '"+name+"' and trashed = false",fields:'files(id)',pageSize:'1'});
+    const existing=await call('drive/v3/files?'+params);
+    if(session!==generation)return;
+    if(!existing.files.length)await upload(project,null,name);
+    if(session===generation)savedBackupDay=day;
+  }
   const sameFile=(a,b)=>a?.id===b?.id&&a?.modifiedTime===b?.modifiedTime;
   const sync = async (manual=false) => {
-    if (!token || busy || (manual!==true&&!review.hidden)) return;
+    if(busy||(manual!==true&&!review.hidden))return;
+    if(!hasAccess()){if(token)needsAccess();return;}
     busy = true;
     const session = generation;
     try {
@@ -170,12 +196,49 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
         if(session!==generation)return;
         remote=saved;lastSynced=local;
       }
+      if(session!==generation)return;
       review.hidden=true;
-      notify('已同步至 Google Drive');
+      try{await keepDailyBackup(lastSynced,session)}
+      catch(error){if(session===generation)notify('工作區已同步；自動版本備份未完成。'+error.message);return}
+      if(session===generation)notify('已同步並備份至 Google Drive');
     } catch(error) { if(session===generation)notify(error.message); }
     finally {busy=false;}
   };
-  review.onclick=()=>sync(true);
+  async function pullFromDrive(){
+    if(busy)return;
+    if(!hasAccess()){requestAccess('pull');return}
+    busy=true;
+    pull.disabled=true;
+    const session=generation;
+    try{
+      const current=await list();
+      if(session!==generation)return;
+      if(!current){notify('這個 Google 帳戶尚無雲端工作區。');return}
+      const cloud=validate(await call('drive/v3/files/'+current.id+'?alt=media'));
+      if(session!==generation)return;
+      const local=capture();
+      if(!sameWorkspace(local,cloud)){
+        if(!confirm('下載雲端工作區到這台裝置？目前工作區會先備份。若想合併，請取消後按「比較同步差異」。')){
+          review.hidden=false;
+          notify('已取消下載，可改用比較同步差異。');
+          return;
+        }
+        const latest=await list();
+        if(session!==generation)return;
+        if(!sameFile(current,latest)||!sameWorkspace(local,capture())){
+          notify('比較期間已有變更，請再點一次雲端更新。');
+          return;
+        }
+        await restore(cloud);
+      }
+      if(session!==generation)return;
+      remote=current;lastSynced=capture();review.hidden=true;
+      notify('已下載雲端工作區至這台裝置。');
+    }catch(error){if(session===generation)notify(error.message)}
+    finally{busy=false;pull.disabled=!client}
+  }
+  pull.onclick=pullFromDrive;
+  review.onclick=()=>hasAccess()?sync(true):requestAccess('review');
   const schedule = () => { clearTimeout(timer); if (token) timer = setTimeout(sync, 1200); };
   login.disabled = true;
   const script = document.createElement('script');
@@ -186,15 +249,25 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
       callback:response => {
         if (busy) { notify('目前正在比較或同步，請稍後登入。'); return; }
         if (!response.access_token) { notify('無法登入 Google'); return; }
+        const action=requestedAction;
+        requestedAction='sync';
         generation++;
+        remember(true);
         token=response.access_token; expiry=Date.now()+Number(response.expires_in)*1000;
-        remote=lastSynced=null; logout.hidden=backup.hidden=false; sync();
+        remote=lastSynced=null;savedBackupDay='';
+        logout.hidden=backup.hidden=false;
+        login.textContent='切換 Google 帳戶';
+        if(action==='pull')pullFromDrive();
+        else if(action==='backup')backup.onclick();
+        else sync(action==='review'||action==='sync');
+
       },
       error_callback:()=>notify('Google 登入未完成。')
     });
-    login.disabled = false;
+    login.disabled=pull.disabled=false;
+    if(remembered){logout.hidden=backup.hidden=false;needsAccess()}
     let prompted=false;try{prompted=!!sessionStorage.getItem('mps-google-prompted');sessionStorage.setItem('mps-google-prompted','1')}catch{}
-    if(!prompted){
+    if(!prompted&&!remembered){
       const section=mount.closest('details');
       if(section)section.open=true;
       notify('登入後可在此帳戶的 Google Drive 同步工作區。');
@@ -202,8 +275,13 @@ export function connectGoogleWorkspace({mount, capture, restore, validate, makeI
   };
   script.onerror = () => notify('無法載入 Google 登入。');
   document.head.append(script);
-  login.onclick = () => client.requestAccessToken({prompt:'select_account'});
-  logout.onclick = () => { generation++; token = remote = lastSynced = null; clearTimeout(timer); if(dialog.open)dialog.close('cancel'); review.hidden=true; logout.hidden=backup.hidden=true; notify('已停止雲端同步'); };
+  function requestAccess(action,selectAccount=false){
+    if(!client||busy)return;
+    requestedAction=action;
+    client.requestAccessToken({prompt:selectAccount||!remembered?'select_account':''});
+  }
+  login.onclick=()=>requestAccess('sync',hasAccess());
+  logout.onclick = () => { generation++; remember(false); token = remote = lastSynced = null; login.textContent='使用 Google 帳戶登入'; clearTimeout(timer); if(dialog.open)dialog.close('cancel'); review.hidden=true; logout.hidden=backup.hidden=true; notify('已停止雲端同步'); };
   window.addEventListener('focus',sync);
   window.addEventListener('online',sync);
   setInterval(()=>{if(!document.hidden)sync();},60000);
