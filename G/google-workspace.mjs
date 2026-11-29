@@ -53,18 +53,26 @@ export function combineWorkspaces(local,cloud,makeId){
  return result;
 }
 
-export function connectGoogleWorkspace({mount,capture,restore,validate,exportBackup}){
+export function connectGoogleWorkspace({mount,capture,restore,validate}){
  const panel=document.createElement('fieldset');
- panel.innerHTML='<legend>Google 雲端同步</legend><button type="button" data-login disabled>使用 Google 帳戶登入</button><button type="button" data-logout hidden>登出</button><button type="button" data-pull disabled>雲端更新</button><button type="button" data-push disabled>備份至雲端</button><button type="button" data-backup hidden>下載最近的雲端備份</button><p data-cloud-time></p><p data-progress hidden><progress max="100" value="0" aria-label="雲端同步進度"></progress> <span></span></p><p role="status" aria-live="polite"></p>';
+ panel.innerHTML='<legend>Google 雲端同步</legend><button type="button" data-login disabled>使用 Google 帳戶登入</button><button type="button" data-logout hidden>登出</button><button type="button" data-push disabled>備份至雲端</button><p data-cloud-time></p><p data-progress hidden><progress max="100" value="0" aria-label="雲端同步進度"></progress> <span></span></p><p role="status" aria-live="polite"></p>';
  mount.prepend(panel);
- const [login,logout,pull,push,backup]=panel.querySelectorAll('button');
+ const [login,logout,push]=panel.querySelectorAll('button');
  const status=panel.querySelector('[role=status]'),cloudTime=panel.querySelector('[data-cloud-time]');
  const progress=panel.querySelector('progress'),progressLabel=panel.querySelector('[data-progress] span');
- let client,token,expiry,remote,downloaded,busy=false,action='inspect',requesting=false,generation=0,remembered=false;
+ let client,token,expiry,remote,downloaded,busy=false,action='load',requesting=false,generation=0,remembered=false;
  try{remembered=localStorage.getItem(REMEMBER_KEY)==='1'}catch{}
  function remember(value){
   remembered=value;
   try{if(value)localStorage.setItem(REMEMBER_KEY,'1');else localStorage.removeItem(REMEMBER_KEY)}catch{}
+ }
+ const receiptKey='mps-google-workspace-applied';
+ function savedReceipt(){
+  try{return JSON.parse(localStorage.getItem(receiptKey))}catch{return null}
+ }
+ function markApplied(file){
+  downloaded=file;
+  try{localStorage.setItem(receiptKey,JSON.stringify(file))}catch{}
  }
  const hasAccess=()=>!!token&&Date.now()<expiry;
  const sameFile=(a,b)=>a?.id===b?.id&&a?.modifiedTime===b?.modifiedTime&&a?.version===b?.version;
@@ -72,11 +80,10 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,exportBac
  const notify=text=>{status.textContent=text};
  function paint(){
   const blocked=!!remote&&!sameFile(remote,downloaded);
-  pull.disabled=!client||busy||requesting;
   push.disabled=!client||busy||requesting||blocked;
   login.disabled=!client||busy||requesting;
   cloudTime.textContent=remote?.modifiedTime?'雲端資料時間 '+stamp(remote.modifiedTime):'';
-  if(blocked)push.title='請先按「雲端更新」下載最新資料';
+  if(blocked)push.title='請等候雲端資料自動載入';
   else push.removeAttribute('title');
  }
  function stage(value){
@@ -115,25 +122,16 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,exportBac
   const session=generation;
   const requireSession=()=>{if(session!==generation)throw Error('Google 工作階段已變更。')};
   try{
-   if(next==='backup'){
-    const query=new URLSearchParams({spaces:'appDataFolder',q:"(name contains 'mps-before-sync-' or name contains 'mps-auto-backup-') and trashed = false",fields:'files(id,name)',orderBy:'createdTime desc',pageSize:'1'});
-    const file=(await call('drive/v3/files?'+query)).files[0];
-    requireSession();
-    if(!file){notify('此帳戶尚無舊版雲端備份。');return}
-    const data=await call('drive/v3/files/'+file.id+'?alt=media');
-    requireSession();exportBackup(data,file.name);return;
-   }
-   if(next==='pull'){stage(5);notify('正在查詢最新雲端工作區…')}
+   if(next==='load'){stage(5);notify('正在查詢最新雲端工作區…')}
    remote=await list();
-   requireSession();paint();
-   if(next==='inspect'){
-    notify(remote&&!sameFile(remote,downloaded)?'已有雲端工作區，請先按「雲端更新」下載，再備份。':'已連線。可按「備份至雲端」手動上傳。');
-    return;
+   requireSession();
+   if(remote&&sameFile(remote,savedReceipt()))downloaded=remote;
+   paint();
+   if(next==='push'&&remote&&!sameFile(remote,downloaded)){
+    next='load';
+    stage(15);notify('發現新版雲端工作區，正在載入。本次未上傳。');
    }
    if(next==='push'){
-    if(remote&&!sameFile(remote,downloaded)){
-     notify('已有較新的雲端工作區。請先按「雲端更新」下載，才能備份。');return;
-    }
     const local=validate(capture());
     if(remote){
      const previous=validate(await call('drive/v3/files/'+remote.id+'?alt=media'));
@@ -144,37 +142,37 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,exportBac
     }
     const latest=await list();
     requireSession();
-    if(!sameFile(remote,latest)){remote=latest;notify('雲端資料已變更，請先下載更新。');return}
-    remote=downloaded=await upload(local,latest);
-    requireSession();
+    if(!sameFile(remote,latest)){remote=latest;next='load';stage(15);notify('雲端資料已變更，正在自動載入。');}
+    else{
+    const saved=await upload(local,latest);
+    requireSession();remote=saved;markApplied(saved);
     notify('已備份至雲端。上傳時間 '+stamp(remote.modifiedTime));
     return;
+    }
    }
-   if(!remote){progress.parentElement.hidden=true;notify('此 Google 帳戶尚無雲端工作區。');return}
+   if(!remote){progress.parentElement.hidden=true;notify('此 Google 帳戶尚無雲端工作區，可按「備份至雲端」。');return}
+   if(sameFile(remote,downloaded)){stage(100);notify('此裝置已載入目前雲端版本；本機修改已保留。');return}
    const selected=remote,local=capture();
    stage(25);notify('正在下載圖層與設定…');
    const cloud=validate(await call('drive/v3/files/'+selected.id+'?alt=media'));
    requireSession();
    stage(55);
    if(!sameWorkspace(local,cloud)){
-    if(!confirm('下載雲端工作區並套用到這台裝置？目前工作區會先保留本機備份。')){
-     progress.parentElement.hidden=true;notify('已取消下載，本機資料仍保留。');return;
-    }
     remote=await list();
     requireSession();
-    if(!sameFile(selected,remote)||!sameWorkspace(local,capture()))throw Error('下載期間資料已變更，請重新按「雲端更新」。');
+    if(!sameFile(selected,remote)||!sameWorkspace(local,capture()))throw Error('下載期間資料已變更，請點「重新載入雲端」再試。');
     stage(75);notify('正在備份本機並套用雲端圖層…');
     await restore(cloud,value=>{if(session===generation)stage(value)});
     requireSession();
    }
-   downloaded=selected;
+   markApplied(selected);
    stage(100);
    const objectCount=cloud.layers.reduce((total,layer)=>total+layer.objects.length,0);
    notify('下載完成，已核對本機資料。'+cloud.layers.length+' 個圖層、'+objectCount+' 個物件。');
   }catch(error){
    if(session===generation){
-    if(next==='pull')progress.parentElement.hidden=true;
-    notify((next==='pull'?'下載未完成。':'')+error.message);
+    if(next==='load')progress.parentElement.hidden=true;
+    notify((next==='load'?'自動載入未完成。':'')+error.message);
    }
   }finally{busy=false;paint()}
  }
@@ -189,25 +187,23 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,exportBac
     if(!response.access_token){paint();notify('Google 授權未完成。');return}
     generation++;remote=downloaded=null;
     token=response.access_token;expiry=Date.now()+Number(response.expires_in)*1000;
-    remember(true);logout.hidden=backup.hidden=false;
-    login.textContent='切換 Google 帳戶';paint();run(action);
+    remember(true);logout.hidden=false;
+    login.textContent='重新載入雲端';paint();run(action);
    },
    error_callback:()=>{requesting=false;paint();notify('Google 登入未完成。')}
   });
-  if(remembered){logout.hidden=backup.hidden=false;login.textContent='重新連線 Google';}
+  if(remembered){logout.hidden=false;login.textContent='重新連線 Google';}
   paint();
  };
  script.onerror=()=>notify('無法載入 Google 登入。');
  document.head.append(script);
- login.onclick=()=>requestAccess('inspect',hasAccess());
+ login.onclick=()=>hasAccess()?run('load'):requestAccess('load');
  logout.onclick=()=>{
   generation++;requesting=false;token=remote=downloaded=null;remember(false);
-  logout.hidden=backup.hidden=true;progress.parentElement.hidden=true;
+  logout.hidden=true;progress.parentElement.hidden=true;
   login.textContent='使用 Google 帳戶登入';notify('已停止雲端連線。');paint();
  };
- pull.onclick=()=>run('pull');
- push.onclick=()=>run('push');
- backup.onclick=()=>run('backup');
+ push.onclick=()=>run(hasAccess()?'push':'load');
  return ()=>{};
 }
 
