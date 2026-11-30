@@ -319,8 +319,20 @@ body:not(.bright-mode) .map-wrap.street-basemap :is(.map-sources-toggle,.source-
 body main,body.layout-editing main{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 @media(pointer:coarse){.bottom{padding-bottom:8px}.toolbar{overscroll-behavior-x:contain}.map-sources-toggle{min-height:24px}}
 
-body.has-provider-credit main,body.has-provider-credit.layout-editing main{height:calc(var(--mps-viewport-height,100dvh) - var(--toolbar-height,60px) - 30px)}
-.provider-credit-strip{height:30px;display:flex;align-items:center;justify-content:center;padding:0 10px;text-align:center;background:var(--panel);color:var(--text);font-size:10px;line-height:1.2}
+.map-wrap .bottom{
+ height:auto;min-height:0;display:flex;flex-wrap:wrap;gap:0 12px;
+ padding:3px 10px;overflow:visible;
+}
+.map-wrap .bottom > div:first-child{max-width:100%;overflow-x:auto}
+.bottom > .provider-credit-strip{
+ display:block;flex:0 1 auto;min-width:0;max-width:100%;margin-inline-start:auto;
+ color:var(--text);font-size:10px;line-height:1.2;text-align:end;white-space:normal;
+}
+.bottom > .provider-credit-strip[hidden]{display:none}
+.map-wrap.cursor-no-footer .bottom:has(.provider-credit-strip:not([hidden])){display:flex!important}
+.map-wrap.cursor-no-footer .bottom > :not(.provider-credit-strip){display:none}
+.map-wrap .longitude-axis,.map-wrap.cursor-no-footer .longitude-axis{bottom:var(--map-footer-height,0px)!important}
+.map-wrap .latitude-axis,.map-wrap.cursor-no-footer .latitude-axis{bottom:calc(28px + var(--map-footer-height,0px))!important}
 .provider-credit-strip a{font-size:inherit;color:inherit;text-decoration:underline;margin-inline:2px}
 .device-location-settings button{margin:2px}
 
@@ -381,5 +393,4 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
 
 .layer-entry summary small{white-space:nowrap;flex:none;overflow-wrap:normal;font-variant-numeric:tabular-nums}
 
-body.has-provider-credit.provider-credit-compact main,body.has-provider-credit.provider-credit-compact.layout-editing main{height:calc(var(--mps-viewport-height,100dvh) - var(--toolbar-height,60px) - 22px)}
-.provider-credit-compact .provider-credit-strip{height:22px;font-size:9px;line-height:1.1}
+.provider-credit-compact .bottom > .provider-credit-strip{font-size:9px;line-height:1.1}

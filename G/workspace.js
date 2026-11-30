@@ -1,12 +1,12 @@
-import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=245';
-import {mountRegionalAirways} from './regional-airways.mjs?v=245';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=245';
+import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=246';
+import {mountRegionalAirways} from './regional-airways.mjs?v=246';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=246';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=245';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=246';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -14,14 +14,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=245';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=246';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=245';
+import {printRaster} from './print-raster.mjs?v=246';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=245';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=246';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -35,7 +35,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=245';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=246';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -193,7 +193,7 @@ $('coordinate-format').onchange=()=>{state.settings.format=$('coordinate-format'
 const scaleControl=L.control({position:'bottomright'}),scaleElement=document.createElement('div');scaleElement.className='unified-map-scale';scaleElement.id='map-scale';scaleControl.onAdd=()=>scaleElement;scaleControl.addTo(map);
 function axisFormat(value,lat,step){const v=lat?value:((value+180)%360+360)%360-180,hemisphere=lat?(v<0?'S':'N'):(v<0?'W':'E');if(state.settings.format==='decimal')return Number(Math.abs(v).toFixed(5))+'°'+hemisphere;if(step>=1)return Math.round(Math.abs(v))+'°'+hemisphere;if(step>=1/60-1e-10){const total=Math.round(Math.abs(v)*60);return Math.floor(total/60)+'°'+String(total%60).padStart(2,'0')+'′'+hemisphere}const total=Math.round(Math.abs(v)*3600);return Math.floor(total/3600)+'°'+String(Math.floor(total%3600/60)).padStart(2,'0')+'′'+String(total%60).padStart(2,'0')+'″'+hemisphere}
 function axisStep(range,count){const rough=range/Math.max(1,count);return[1/3600,2/3600,5/3600,10/3600,15/3600,30/3600,1/60,2/60,5/60,10/60,15/60,30/60,1,2,5,10,15,20,30,45,60,90,180].find(s=>s>=rough)||180}
-function renderAxes(){const size=map.getSize(),height=size.y-(cursorVisibility(state.settings.cursorDisplay).bottom?54:28);if(size.x<100||height<30)return;const bounds=map.getBounds();for(const lat of [false,true]){const axis=$(lat?'latitude-axis':'longitude-axis');axis.replaceChildren();const lo=lat?bounds.getSouth():bounds.getWest(),hi=lat?bounds.getNorth():bounds.getEast(),span=hi-lo,pixels=lat?height:size.x,pxPerDegree=pixels/span;const step=axisStep(span,Math.max(1,Math.floor(pixels/7)));const labels=[];let ticks=0;for(let v=Math.ceil(lo/step)*step;v<=hi&&ticks++<4000;v+=step){const pixel=map.mpsLatLngToWorldPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),position=lat?pixel.y:pixel.x;if(position<10||position>(lat?height-5:size.x-12))continue;const seconds=Math.round(v*3600),minute=Math.round(v*60),wholeMinute=seconds%60===0,degree=seconds%3600===0,tick=document.createElement('span');tick.className='axis-tick '+(lat?'lat-tick':'lng-tick')+axisTickClass(seconds,step);tick.style[lat?'top':'left']=position+'px';axis.append(tick);const labelSeconds=Math.max(1,Math.round(axisStep(span,Math.max(1,Math.floor(pixels/(lat?40:110))))*3600));if(degree||wholeMinute&&pxPerDegree>=120&&(minute%5===0||pxPerDegree>=900)||step<1/60&&seconds%labelSeconds===0){const text=axisFormat(lat?v:standardLongitude(v),lat,degree?1:wholeMinute?1/60:step);labels.push({position,text,extent:lat?15:text.length*6+4,priority:degree?3:wholeMinute?2:1})}}if(!labels.length){const step=axisStep(span,lat?Math.floor(height/45):Math.floor(size.x/120));for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const p=map.mpsLatLngToWorldPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),text=axisFormat(lat?v:standardLongitude(v),lat,step);labels.push({position:lat?p.y:p.x,text,extent:lat?15:text.length*6+4,priority:0})}}for(const item of labelLayout(labels,lat?10:8)){const el=document.createElement('span');el.className='degree-label '+(lat?'degree-lat':'degree-lng');el.textContent=item.text;el.style[lat?'top':'left']=item.position+'px';axis.append(el)}}}
+function renderAxes(){const size=map.getSize(),height=size.y-28-($('position').closest('.bottom')?.offsetHeight||0);if(size.x<100||height<30)return;const bounds=map.getBounds();for(const lat of [false,true]){const axis=$(lat?'latitude-axis':'longitude-axis');axis.replaceChildren();const lo=lat?bounds.getSouth():bounds.getWest(),hi=lat?bounds.getNorth():bounds.getEast(),span=hi-lo,pixels=lat?height:size.x,pxPerDegree=pixels/span;const step=axisStep(span,Math.max(1,Math.floor(pixels/7)));const labels=[];let ticks=0;for(let v=Math.ceil(lo/step)*step;v<=hi&&ticks++<4000;v+=step){const pixel=map.mpsLatLngToWorldPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),position=lat?pixel.y:pixel.x;if(position<10||position>(lat?height-5:size.x-12))continue;const seconds=Math.round(v*3600),minute=Math.round(v*60),wholeMinute=seconds%60===0,degree=seconds%3600===0,tick=document.createElement('span');tick.className='axis-tick '+(lat?'lat-tick':'lng-tick')+axisTickClass(seconds,step);tick.style[lat?'top':'left']=position+'px';axis.append(tick);const labelSeconds=Math.max(1,Math.round(axisStep(span,Math.max(1,Math.floor(pixels/(lat?40:110))))*3600));if(degree||wholeMinute&&pxPerDegree>=120&&(minute%5===0||pxPerDegree>=900)||step<1/60&&seconds%labelSeconds===0){const text=axisFormat(lat?v:standardLongitude(v),lat,degree?1:wholeMinute?1/60:step);labels.push({position,text,extent:lat?15:text.length*6+4,priority:degree?3:wholeMinute?2:1})}}if(!labels.length){const step=axisStep(span,lat?Math.floor(height/45):Math.floor(size.x/120));for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const p=map.mpsLatLngToWorldPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),text=axisFormat(lat?v:standardLongitude(v),lat,step);labels.push({position:lat?p.y:p.x,text,extent:lat?15:text.length*6+4,priority:0})}}for(const item of labelLayout(labels,lat?10:8)){const el=document.createElement('span');el.className='degree-label '+(lat?'degree-lat':'degree-lng');el.textContent=item.text;el.style[lat?'top':'left']=item.position+'px';axis.append(el)}}}
 
 
 let suppressMapNames=false;
@@ -247,7 +247,7 @@ function setMapNameVisibility(suppress){
 }
 let scheduleLabelLayoutWhenReady=()=>{};
 function updateScale(){
- const y=Math.max(0,map.getSize().y-(cursorVisibility(state.settings.cursorDisplay).bottom?62:40));
+ const y=Math.max(0,map.getSize().y-40-($('position').closest('.bottom')?.offsetHeight||0));
  const a=map.containerPointToLatLng([15,y]),b=map.containerPointToLatLng([115,y]);
  const unit=state.settings.unit,range=distance([a.lat,a.lng],[b.lat,b.lng])/factor(unit);
  if(!(range>0))return;
@@ -458,7 +458,7 @@ $('airports-civil').onchange=()=>{
  for(const airport of airportData)if(!airport.region&&airport.category==='civil')delete state.settings.airportVisibility[airport.id];
  save();renderAirports();
 };
-fetch('airports.json?v=245').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{airportData=data.airports.filter(item=>item.category==='civil'||item.category==='port');renderAirports()}).catch(()=>toast('機場與港口資料尚未載入'));
+fetch('airports.json?v=246').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{airportData=data.airports.filter(item=>item.category==='civil'||item.category==='port');renderAirports()}).catch(()=>toast('機場與港口資料尚未載入'));
 function altitudeText(m){return state.settings.altitudeUnit==='m'?m.toFixed(precision('m',0))+' m':(m/0.3048).toFixed(precision('ft',0))+' feet'}
 let terrainRegions=[],terrainDB=null,currentHeight=null,heightMode='',lastHeightPosition=null,elevationAbort=null;
 const altitudeLabel=document.createElement('strong');altitudeLabel.id='cursor-altitude';altitudeLabel.textContent='高度 —';const inline=document.createElement('div');inline.className='cursor-inline';$('position').before(inline);inline.append($('position'),altitudeLabel);
@@ -584,7 +584,15 @@ map.on('layeradd layerremove',event=>{
 const providerNotice=document.createElement('div');
 providerNotice.className='provider-credit-strip';
 providerNotice.hidden=true;
-document.querySelector('main').after(providerNotice);
+const mapFooter=$('position').closest('.bottom');
+mapFooter.append(providerNotice);
+function resizeMapFooter(){
+ const height=mapFooter.offsetHeight;
+ mapFooter.parentElement.style.setProperty('--map-footer-height',height+'px');
+ renderAxes();positionScale();updateScale();
+}
+if(typeof ResizeObserver==='function')new ResizeObserver(resizeMapFooter).observe(mapFooter);
+
 let providerTimer,shownBasemap;
 function updateProviderNotice(){
  const active=[street,satellite,...offlineBasemapLayers.values()].find(layer=>map.hasLayer(layer));
@@ -1450,7 +1458,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v245（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v246（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {

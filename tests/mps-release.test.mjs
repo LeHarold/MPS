@@ -186,7 +186,7 @@ test('world wrapping uses short paths and a single viewport-wide world', () => {
 });
 
 test('both regional and global airway controls load geometry without exposing new waypoints', async () => {
- const {mountRegionalAirways}=await import('../G/regional-airways.mjs');
+ const {mountRegionalAirways,joinAirwaySegments}=await import('../G/regional-airways.mjs');
  const paths=[];
  const makeElement=()=>({
   children:[],append(...children){this.children.push(...children);this.lastElementChild=this.children.at(-1)},
@@ -196,9 +196,9 @@ test('both regional and global airway controls load geometry without exposing ne
  const makeGroup=()=>({items:new Set(),addTo(owner){owner.addLayer(this);return this},addLayer(layer){this.items.add(layer)},removeLayer(layer){this.items.delete(layer)},getLayers(){return [...this.items]},hasLayer(layer){return this.items.has(layer)},clearLayers(){this.items.clear()},eachLayer(fn){this.items.forEach(fn)}});
  const bounds={getWest:()=>100,getEast:()=>160,getSouth:()=>-10,getNorth:()=>60,contains:()=>true};
  const map={...makeGroup(),getBounds:()=>bounds,getCenter:()=>({lat:25,lng:125}),getZoom:()=>6,on(){}};
- const L={layerGroup:makeGroup,canvas:()=>({}),polyline(segments){paths.push(segments);return {addTo(group){group.addLayer(this);return this},bindPopup(){return this},setLatLngs(){}}}};
+ const L={layerGroup:makeGroup,canvas:()=>({}),polyline(segments){paths.push(segments);return {addTo(group){group.addLayer(this);return this},bindPopup(){return this},setLatLngs(next){paths.push(next)}}}};
  globalThis.document={createElement:makeElement,createTextNode:text=>text};
- globalThis.fetch=async url=>({ok:true,json:async()=>({region:url.includes('japan')?'japan':'north-east-asia',routes:[['T1','',30,120,'',31,121]],points:[]})});
+ globalThis.fetch=async url=>({ok:true,json:async()=>({region:url.includes('japan')?'japan':'north-east-asia',routes:[url.includes('japan')?['T1','',30,120,'',31,121]:['T1','',31,121,'',32,122]],points:[]})});
  const mount=makeElement(),settings={regionalAirways:{}};
  mountRegionalAirways({L,map,mount,getSettings:()=>settings,save(){},formatPair:String});
  const [japan,,,global]=mount.panel.lastElementChild.children;
@@ -210,6 +210,10 @@ test('both regional and global airway controls load geometry without exposing ne
   assert.match(section.children[1].textContent,/^1 航段/);
  }
  assert.equal(paths.length,2);
+ assert.deepEqual(paths.at(-1),[[[30,120],[31,121],[32,122]]]);
+ assert.deepEqual(joinAirwaySegments([
+  [[0,179],[0,180]],[[0,-180],[0,-179]],[[0,180],[0,179]],[[1,15],[2,16]]
+ ]),[[[0,179],[0,180],[0,-179]],[[1,15],[2,16]]]);
 });
 
 test('global facility snapshot contains unique civil airports and commercial ports in six continents', () => {
