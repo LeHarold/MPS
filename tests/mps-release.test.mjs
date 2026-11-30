@@ -10,7 +10,7 @@ test('current release loads Drive data, remembers it and restores the pre-load p
  const storage=new Map();
  const cloud={layers:[{id:'cloud',objects:[{}]}]};
  const previous={layers:[{id:'local',objects:[]}]};
- let local=previous, oauth, script, writable=false, restores=0, writes=0;
+ let local=previous, oauth, script, writable=false, restores=0, writes=0, stored=cloud, version=2;
  const controls=Array.from({length:4},()=>({removeAttribute(){}}));
  const nodes={'[role=status]':{},'[data-cloud-time]':{},'[data-local-time]':{},'[data-applied]':{},progress:{parentElement:{}},'[data-progress] span':{}};
  globalThis.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
@@ -19,7 +19,9 @@ test('current release loads Drive data, remembers it and restores the pre-load p
  globalThis.confirm=()=>true;
  globalThis.fetch=async(url,options)=>{
   if(options.method)writes++;
-  return {ok:true,json:async()=>url.includes('alt=media')?cloud:{files:[{id:'a',version:'2',modifiedTime:'2026-12-01T00:00:00Z'}]}};
+  if(options.method==='PATCH'){stored=JSON.parse(options.body.split('\r\n\r\n').at(-1).split('\r\n--')[0]);version++}
+  const metadata={id:'a',version:String(version),modifiedTime:'2026-12-01T00:00:00Z'};
+  return {ok:true,json:async()=>options.method?metadata:url.includes('alt=media')?stored:{files:[metadata]}};
  };
  connectGoogleWorkspace({mount:{prepend(){}},capture:()=>structuredClone(local),validate:value=>value,localSavedAt:()=>Date.now(),
   restore:async(data,progress)=>{
@@ -46,6 +48,14 @@ test('current release loads Drive data, remembers it and restores the pre-load p
  assert.deepEqual(local,previous);
  assert.equal(restores,2);
  assert.equal(writes,0);
+ await controls[2].onclick();
+ assert.equal(writes,2);
+ assert.deepEqual(stored,previous);
+ assert.equal(nodes.progress.value,100);
+ assert.match(nodes['[role=status]'].textContent,/上傳時間/);
+ await controls[2].onclick();
+ assert.equal(writes,2);
+ assert.match(nodes['[role=status]'].textContent,/無須重新上傳/);
 });
 
 test('visibility toggles reuse the index for many layers', () => {

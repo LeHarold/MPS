@@ -81,6 +81,10 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
  const sameFile=(a,b)=>a?.id===b?.id&&a?.modifiedTime===b?.modifiedTime&&a?.version===b?.version;
  const stamp=value=>new Intl.DateTimeFormat('zh-TW',{dateStyle:'short',timeStyle:'medium',timeZone:'Asia/Taipei'}).format(new Date(value));
  const notify=text=>{status.textContent=text};
+ const formatCloudError=async response=>{
+  let reason;try{reason=(await response.json()).error?.message}catch{}
+  return 'Google Drive 請求失敗（'+response.status+'）'+(reason?' '+reason:'');
+ };
  function paint(){
   const blocked=!!remote&&!sameFile(remote,downloaded);
   push.disabled=!client||busy||requesting||blocked;
@@ -98,10 +102,10 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
  async function call(path,options={}){
   if(!hasAccess())throw Error('Google 授權已到期，請重新連線。');
   const response=await fetch('https://www.googleapis.com/'+path,{
-   ...options,cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+token}
+   ...options,cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(30000):undefined,headers:{...options.headers,Authorization:'Bearer '+token}
   });
   if(response.status===401){token=null;login.textContent='重新連線 Google';throw Error('Google 授權已到期，請重新連線。')}
-  if(!response.ok)throw Error('Google Drive 請求失敗（'+response.status+'）');
+  if(!response.ok)throw Error(await formatCloudError(response));
   return response.json();
  }
  async function list(){
@@ -128,33 +132,42 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
   const session=generation;
   const requireSession=()=>{if(session!==generation)throw Error('Google 工作階段已變更。')};
   try{
-   if(next==='load'){stage(5);notify('正在查詢最新雲端工作區…')}
+   stage(5);notify('正在查詢最新雲端工作區…');
    remote=await list();
    requireSession();
    if(remote&&sameFile(remote,savedReceipt()))markApplied(remote);
    paint();
    if(next==='push'&&remote&&!sameFile(remote,downloaded)){
-    next='load';
-    stage(15);notify('發現新版雲端工作區，正在載入。本次未上傳。');
+    progress.parentElement.hidden=true;
+    notify('雲端已有不同版本，這次未上傳。本機資料仍保留。請點「重新載入雲端」先載入。');return;
    }
    if(next==='push'){
     const local=validate(capture());
     if(remote){
+     stage(25);notify('正在比對本機與雲端工作區…');
      const previous=validate(await call('drive/v3/files/'+remote.id+'?alt=media'));
      requireSession();
-     if(sameWorkspace(local,previous)){notify('本機與雲端資料相同，已保留原上傳時間。');return}
+     if(sameWorkspace(local,previous)){stage(100);notify('兩邊資料相同，無須重新上傳。上次上傳 '+stamp(remote.modifiedTime));return}
+     stage(45);notify('正在保留原雲端工作區備份…');
      await upload(previous,null,'mps-before-sync-'+new Date().toISOString()+'.json');
      requireSession();
     }
     const latest=await list();
     requireSession();
-    if(!sameFile(remote,latest)){remote=latest;next='load';stage(15);notify('雲端資料已變更，正在自動載入。');}
-    else{
+    if(!sameFile(remote,latest)){
+     remote=latest;progress.parentElement.hidden=true;
+     notify('備份期間雲端已有更新，這次未上傳。請先點「重新載入雲端」。');return;
+    }
+    stage(70);notify('正在上傳本機工作區…');
     const saved=await upload(local,latest);
-    requireSession();remote=saved;markApplied(saved);
+    requireSession();
+    stage(90);notify('正在核對 Google Drive 儲存結果…');
+    const stored=await call('drive/v3/files/'+saved.id+'?alt=media');
+    requireSession();
+    if(!sameWorkspace(local,stored))throw Error('雲端回傳資料與本機備份不同，請重新載入確認。');
+    remote=saved;markApplied(saved);stage(100);
     notify('已備份至雲端。上傳時間 '+stamp(remote.modifiedTime));
     return;
-    }
    }
    if(!remote){progress.parentElement.hidden=true;notify('此 Google 帳戶尚無雲端工作區，可按「備份至雲端」。');return}
    if(sameFile(remote,downloaded)){stage(100);notify('此裝置已載入目前雲端版本；本機修改已保留。');return}
@@ -178,8 +191,9 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
    notify('下載完成，已核對本機資料。'+cloud.layers.length+' 個圖層、'+objectCount+' 個物件。');
   }catch(error){
    if(session===generation){
-    if(next==='load')progress.parentElement.hidden=true;
-    notify((next==='load'?'自動載入未完成。':'')+error.message);
+    progress.parentElement.hidden=true;
+    const cause=error.name==='TimeoutError'?'Google Drive 回應逾時，請稍後重試。':error.message;
+    notify((next==='load'?'自動載入未完成。':'備份至雲端未完成。')+cause);
    }
   }finally{busy=false;paint()}
  }
@@ -210,7 +224,7 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
   logout.hidden=true;appliedSummary='';progress.parentElement.hidden=true;
   login.textContent='使用 Google 帳戶登入';notify('已停止雲端連線。');paint();
  };
- push.onclick=()=>run(hasAccess()?'push':'load');
+ push.onclick=()=>run('push');
  recover.onclick=async()=>{
   if(busy||!recovery||!confirm('恢復雲端載入前的本機工作區？目前工作區也會保留一份本機備份。'))return;
   busy=true;paint();
