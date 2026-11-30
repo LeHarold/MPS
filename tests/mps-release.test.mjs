@@ -200,8 +200,9 @@ test('both regional and global airway controls load geometry without exposing ne
  const L={layerGroup:makeGroup,canvas:()=>({}),polyline(segments){paths.push(segments);return {addTo(group){group.addLayer(this);return this},bindPopup(){return this},setLatLngs(next){paths.push(next)}}}};
  globalThis.document={createElement:makeElement,createTextNode:text=>text};
  globalThis.fetch=async url=>({ok:true,json:async()=>({region:url.includes('japan')?'japan':'north-east-asia',routes:[url.includes('japan')?['T1','',30,120,'',31,121]:['T1','',31,121,'',32,122]],points:[]})});
- const mount=makeElement(),settings={regionalAirways:{}};
- mountRegionalAirways({L,map,mount,getSettings:()=>settings,save(){},formatPair:String});
+ const mount=makeElement();let settings={regionalAirways:{}};
+ let saves=0;
+ const sync=mountRegionalAirways({L,map,mount,getSettings:()=>settings,save(){saves++},formatPair:String});
  const [japan,,,global]=mount.panel.lastElementChild.children;
  const children=section=>section.children.slice(2).map(label=>label.children[0]);
  assert.equal(children(japan).length,4);assert.equal(children(global).length,2);
@@ -212,6 +213,16 @@ test('both regional and global airway controls load geometry without exposing ne
  }
  assert.equal(paths.length,2);
  assert.deepEqual(paths.at(-1),[[[30,120],[31,121],[32,122]]]);
+ settings={regionalAirways:{'north-east-asia':{routes:true}}};
+ await sync();
+ assert.equal(children(japan)[0].checked,false);
+ assert.equal(children(global)[0].checked,true);
+ assert.deepEqual(paths.at(-1),[[[31,121],[32,122]]]);
+ assert.equal(saves,2);
+ settings={regionalAirways:{japan:{routes:true},'north-east-asia':{routes:true}}};
+ await sync();
+ assert.deepEqual(paths.at(-1),[[[30,120],[31,121],[32,122]]]);
+ assert.equal(saves,2);
  assert.deepEqual(joinAirwaySegments([
   [[0,179],[0,180]],[[0,-180],[0,-179]],[[0,180],[0,179]],[[1,15],[2,16]]
  ]),[[[0,179],[0,180],[0,-179]],[[1,15],[2,16]]]);

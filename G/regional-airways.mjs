@@ -180,7 +180,9 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair,na
       });
     }
   }
-  for(const [id,label,,onlyRoutes] of regions){
+  const refreshControls=[];
+  for(const [id,label,color,mode] of regions){
+    const hasWaypoints=mode!=='routes';
     const card=document.createElement('fieldset');
     const heading=document.createElement('legend');heading.textContent=label;
     const status=document.createElement('p');status.setAttribute('role','status');
@@ -200,25 +202,46 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair,na
       }
       return loading;
     };
+    let revision=0;
     const update=async()=>{
-      const prefs=getSettings();
-      prefs.regionalAirways||={};
-      prefs.regionalAirways[id]||={};
-      for(const [kind,check] of Object.entries(checks))prefs.regionalAirways[id][kind]=check.checked;
-      if(!checks.routes.checked&&!checks.points?.checked){status.textContent='';refreshViewport();return;}
-      try{const pack=await load();status.textContent=pack.routes.length+' 航段'+(onlyRoutes?'':' · '+pack.points.length+' 航點（放大至第 7 級顯示）');refreshViewport();}
-      catch(error){status.textContent=error.message+'，可重新勾選重試。';}
+      const current=++revision;
+      const options=getSettings().regionalAirways?.[id];
+      for(const [kind,check] of Object.entries(checks))check.checked=options?.[kind]===true;
+      if(!checks.routes.checked&&!checks.points?.checked){status.textContent='';return;}
+      try{
+        const pack=await load();
+        if(current!==revision)return;
+        status.textContent=pack.routes.length+' 航段'+(hasWaypoints?' · '+pack.points.length+' 航點（放大至第 7 級顯示）':'');
+        refreshViewport();
+      }catch(error){
+        if(current!==revision)return;
+        console.error('Regional airways '+id,error);
+        status.textContent='航路資料載入失敗，可重新勾選重試。';
+      }
     };
     for(const [kind,text] of [['routes','航路'],['routesNames','顯示航路名稱'],['points','航點'],['pointsNames','顯示航點名稱']]){
-      if(onlyRoutes&&kind.startsWith('points'))continue;
+      if(!hasWaypoints&&kind.startsWith('points'))continue;
       const row=document.createElement('label');
       const check=document.createElement('input');check.type='checkbox';checks[kind]=check;
       check.checked=!!getSettings().regionalAirways?.[id]?.[kind];
-      check.onchange=()=>{update();save();};
+      check.onchange=()=>{
+        const settings=getSettings();
+        settings.regionalAirways||={};
+        settings.regionalAirways[id]||={};
+        settings.regionalAirways[id][kind]=check.checked;
+        void update();refreshViewport();save();
+      };
       row.append(check,document.createTextNode(text));card.append(row);
     }
     section.append(card);
-    if(checks.routes.checked||checks.points?.checked)void update();
+    refreshControls.push(update);
   }
+  const sync=()=>{
+    const pending=refreshControls.map(update=>update());
+    refreshViewport();
+    return Promise.all(pending);
+  };
   map.on('moveend mpsnamescalechange',refreshViewport);
+  void sync();
+  return sync;
 }
