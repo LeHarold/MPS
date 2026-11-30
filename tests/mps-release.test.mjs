@@ -35,7 +35,7 @@ test('current release loads Drive data, remembers it and restores the pre-load p
  script.onload();
  controls[0].onclick();oauth({access_token:'fixture',expires_in:3600});
  await new Promise(resolve=>setImmediate(resolve));
- assert(controls[2].disabled);
+ assert(!controls[2].disabled);
  assert.match(nodes['[role=status]'].textContent,/storage failed/);
  assert(!storage.has('mps-google-workspace-applied'));
  writable=true;
@@ -49,6 +49,7 @@ test('current release loads Drive data, remembers it and restores the pre-load p
  assert.deepEqual(local,previous);
  assert.equal(restores,2);
  assert.equal(writes,0);
+ version++; // Another device uploaded after this device finished loading.
  await controls[2].onclick();
  assert.equal(writes,2);
  assert.deepEqual(stored,previous);

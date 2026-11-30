@@ -86,15 +86,12 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
   return 'Google Drive 請求失敗（'+response.status+'）'+(reason?' '+reason:'');
  };
  function paint(){
-  const blocked=!!remote&&!sameFile(remote,downloaded);
-  push.disabled=!client||busy||requesting||blocked;
+  push.disabled=!client||busy||requesting;
   login.disabled=!client||busy||requesting;
   localTime.textContent=localSavedAt()?'本機儲存時間 '+stamp(localSavedAt()):'本機尚無儲存紀錄';
   applied.textContent=appliedSummary;
   recover.hidden=!recovery;recover.disabled=busy||requesting;
   cloudTime.textContent=remote?.modifiedTime?'雲端資料時間 '+stamp(remote.modifiedTime):'';
-  if(blocked)push.title='請等候雲端資料自動載入';
-  else push.removeAttribute('title');
  }
  function stage(value){
   progress.parentElement.hidden=false;progress.value=value;progressLabel.textContent=value+'%';
@@ -137,10 +134,6 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
    requireSession();
    if(remote&&sameFile(remote,savedReceipt()))markApplied(remote);
    paint();
-   if(next==='push'&&remote&&!sameFile(remote,downloaded)){
-    progress.parentElement.hidden=true;
-    notify('雲端已有不同版本，這次未上傳。本機資料仍保留。請點「重新載入雲端」先載入。');return;
-   }
    if(next==='push'){
     const local=validate(capture());
     if(remote){
@@ -156,7 +149,7 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
     requireSession();
     if(!sameFile(remote,latest)){
      remote=latest;progress.parentElement.hidden=true;
-     notify('備份期間雲端已有更新，這次未上傳。請先點「重新載入雲端」。');return;
+     notify('備份期間雲端已有更新。請再點一次「備份至雲端」。');return;
     }
     stage(70);notify('正在上傳本機工作區…');
     const saved=await upload(local,latest);
