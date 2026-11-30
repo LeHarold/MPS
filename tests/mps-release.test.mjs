@@ -136,3 +136,24 @@ test('recovering a workspace locates its visible layer only when the current vie
  assert.equal(context.focusRestoredLayers(project),false);
  assert.equal(context.focusRestoredLayers({layers:[project.layers[0]]}),false);
 });
+
+test('online world tiles do not repeat and imagery credits compact after five seconds', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const tileDeclaration=source.split(/\r?\n/).find(line=>line.startsWith('const street=L.tileLayer'));
+ assert.equal((tileDeclaration.match(/noWrap:true/g)||[]).length,2);
+ assert.match(source,/maxBounds:\[\[-85\.051128,-180\],\[85\.051128,180\]\]/);
+ const from=source.indexOf('function updateProviderNotice()'),to=source.indexOf("map.on(",from);
+ const street={getAttribution:()=> 'OSM'},satellite={getAttribution:()=> 'Esri'};
+ const classes=new Set(),notice={};
+ let active=satellite,timer;
+ const context=vm.createContext({street,satellite,offlineBasemapLayers:new Map(),providerNotice:notice,shownBasemap:null,providerTimer:null,
+  setTimeout:(callback,delay)=>{assert.equal(delay,5000);timer=callback},clearTimeout(){},
+  map:{hasLayer:layer=>layer===active,invalidateSize(){}},
+  document:{body:{classList:{remove:key=>classes.delete(key),add:key=>classes.add(key),toggle:(key,on)=>on?classes.add(key):classes.delete(key)}}}
+ });
+ vm.runInContext(source.slice(from,to),context);
+ context.updateProviderNotice();assert.equal(notice.hidden,false);
+ timer();assert(classes.has('provider-credit-compact'));assert.equal(notice.hidden,false);
+ active=street;context.updateProviderNotice();timer();
+ assert.equal(notice.hidden,true);assert(!classes.has('has-provider-credit'));
+});

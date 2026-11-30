@@ -380,3 +380,6 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
 }
 
 .layer-entry summary small{white-space:nowrap;flex:none;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+
+body.has-provider-credit.provider-credit-compact main,body.has-provider-credit.provider-credit-compact.layout-editing main{height:calc(var(--mps-viewport-height,100dvh) - var(--toolbar-height,60px) - 22px)}
+.provider-credit-compact .provider-credit-strip{height:22px;font-size:9px;line-height:1.1}

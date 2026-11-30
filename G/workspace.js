@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=239';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=239';
+import {mountRegionalAirways} from './regional-airways.mjs?v=240';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=240';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=239';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=240';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=239';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=240';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=239';
+import {printRaster} from './print-raster.mjs?v=240';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=239';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=240';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=239';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=240';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -59,11 +59,11 @@ let initialWarning='';
 try{const stored=workspaceStorage.getItem(STORE);if(stored){state=validateProject(JSON.parse(stored));state.settings={...{unit:'nm',format:'dms',color:'#f3ba68',basemap:'vector',routes:true,fixes:true,grid:true,selectedRoutes:null,referenceVisibility:{}},...state.settings};state.instruments={ruler:{visible:false,x:.53,y:.43,rotation:0,range:null,...state.instruments?.ruler},protractor:{visible:false,x:.55,y:.5,rotation:0,...state.instruments?.protractor}}}else{const legacy=JSON.parse(workspaceStorage.getItem('atlas-objects')||'[]');if(Array.isArray(legacy)&&legacy.length){defaultLayer.objects=legacy.map(o=>({...o,description:o.description||''}));validateProject(state)}const unit=workspaceStorage.getItem('atlas-unit'),base=workspaceStorage.getItem('atlas-basemap'),color=workspaceStorage.getItem('map-drawing-color');if(['nm','km','m'].includes(unit))state.settings.unit=unit;if(['vector','street','satellite','protomaps','sentinel2'].includes(base))state.settings.basemap=base;if(/^#[\da-f]{6}$/i.test(color))state.settings.color=color}}catch{initialWarning='舊資料未自動載入；原始本機資料仍保留，可使用 KML 或專案備份恢復。'}
 let pointColorEditSequence=0;let locatedTarget=null;let extensionSession=null,extensionPick=null,extensionDialog=null;let layoutEditing=false,layoutScope=null;let tapeStart=null;let repairedRegionCount=0;let cursorReady=false;let future=[],inspected=null;const actionHints=new WeakMap(),actionTimes=new WeakMap();let history=[],selected=null,tool='pan',draftPoints=[],routes=[],references=[],lastCursor=[24,121],routePaths=new Map(),referencePaths=new Map(),objectPaths=new Map(),toastTimer,installPrompt,freePointer=null,clickTimer;
 const moveLabels=new WeakMap(),distanceRecords=new WeakMap();
-const map=L.map('map',{zoomControl:false,doubleClickZoom:false,minZoom:2,maxZoom:15}).setView([24,121],6);
+const map=L.map('map',{zoomControl:false,doubleClickZoom:false,minZoom:2,maxZoom:15,maxBounds:[[-85.051128,-180],[85.051128,180]],maxBoundsViscosity:1}).setView([24,121],6);
 map.attributionControl.setPrefix(false);
 for(const [name,z] of [['referencePane',300],['routePane',350],['userPane',450],['userPointPane',470],['referencePointPane',480]]){map.createPane(name);map.getPane(name).style.zIndex=String(z)}
 const land=L.layerGroup(),routeLines=L.layerGroup().addTo(map),fixes=L.layerGroup().addTo(map),referenceGroup=L.layerGroup().addTo(map),grid=L.layerGroup().addTo(map),draw=L.layerGroup().addTo(map),handles=L.layerGroup().addTo(map),draft=L.layerGroup().addTo(map),segmentMarkGroup=L.layerGroup().addTo(map);
-const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}),satellite=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'<a href="https://doc.arcgis.com/en/data-appliance/latest/imagery-elevation/world-imagery.htm" target="_blank" rel="noopener">衛星影像</a> © Esri, Maxar, Earthstar Geographics, GIS User Community'});
+const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,noWrap:true,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}),satellite=L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,noWrap:true,attribution:'<a href="https://doc.arcgis.com/en/data-appliance/latest/imagery-elevation/world-imagery.htm" target="_blank" rel="noopener">衛星影像</a> © Esri, Maxar, Earthstar Geographics, GIS User Community'});
 const waypointPicker=createWaypointPicker({map,group:fixes,onLocate:p=>toggleLocate({key:'waypoint:'+p.id,name:p.name,points:[p.position],panel:'waypoints-panel'}),onReveal:p=>revealWorkspaceItem('waypoint:'+p.id),isLocated:p=>locatedTarget?.key==='waypoint:'+p.id,onDistance:(line,a,b)=>{state.settings.distanceLabels||={};const key=[a.id,b.id].sort().join("|");const record=state.settings.distanceLabels[key]||={points:[a.position,b.position]};enableDistanceDrag(line,record)},getSettings:()=>state.settings,formatPair:pair,onChange:()=>{save();renderInstruments()},onPick:(p,name)=>{if(tool==='compass'){pickCompass(p);return true}if(tool!=='tape')return false;pickTape(p,name);return true},onCopy:(category,points)=>{if(!points.length)return toast('此類尚未選取航點');snapshot();const layer={id:uid(),name:category+' 航點副本',visible:true,objects:points.map(p=>({id:uid(),type:'point',name:p.name,description:p.station+'\n'+p.frequency+'\n來源：'+p.source,points:[clone(p.position)],color:state.settings.color}))};state.layers.push(layer);state.activeLayerId=layer.id;save('已建立可修改的航點副本圖層');renderLayers();renderObjects();openPanel('layers-panel')}});
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500);$('notice').textContent=text}
 let saveRevision=0,lastProjectSave=null;
@@ -191,7 +191,7 @@ $('coordinate-format').onchange=()=>{state.settings.format=$('coordinate-format'
 const scaleControl=L.control({position:'bottomright'}),scaleElement=document.createElement('div');scaleElement.className='unified-map-scale';scaleElement.id='map-scale';scaleControl.onAdd=()=>scaleElement;scaleControl.addTo(map);
 function axisFormat(value,lat,step){const v=lat?value:((value+180)%360+360)%360-180,hemisphere=lat?(v<0?'S':'N'):(v<0?'W':'E');if(state.settings.format==='decimal')return Number(Math.abs(v).toFixed(5))+'°'+hemisphere;if(step>=1)return Math.round(Math.abs(v))+'°'+hemisphere;if(step>=1/60-1e-10){const total=Math.round(Math.abs(v)*60);return Math.floor(total/60)+'°'+String(total%60).padStart(2,'0')+'′'+hemisphere}const total=Math.round(Math.abs(v)*3600);return Math.floor(total/3600)+'°'+String(Math.floor(total%3600/60)).padStart(2,'0')+'′'+String(total%60).padStart(2,'0')+'″'+hemisphere}
 function axisStep(range,count){const rough=range/Math.max(1,count);return[1/3600,2/3600,5/3600,10/3600,15/3600,30/3600,1/60,2/60,5/60,10/60,15/60,30/60,1,2,5,10,15,20,30,45,60,90,180].find(s=>s>=rough)||180}
-function renderAxes(){const size=map.getSize(),height=size.y-(cursorVisibility(state.settings.cursorDisplay).bottom?54:28);if(size.x<100||height<30)return;const bounds=map.getBounds();for(const lat of [false,true]){const axis=$(lat?'latitude-axis':'longitude-axis');axis.replaceChildren();const lo=lat?bounds.getSouth():bounds.getWest(),hi=lat?bounds.getNorth():bounds.getEast(),span=hi-lo,pixels=lat?height:size.x,pxPerDegree=pixels/span;const step=axisStep(span,Math.max(1,Math.floor(pixels/7)));const labels=[];let ticks=0;for(let v=Math.ceil(lo/step)*step;v<=hi&&ticks++<4000;v+=step){const pixel=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),position=lat?pixel.y:pixel.x;if(position<10||position>(lat?height-5:size.x-12))continue;const seconds=Math.round(v*3600),minute=Math.round(v*60),wholeMinute=seconds%60===0,degree=seconds%3600===0,tick=document.createElement('span');tick.className='axis-tick '+(lat?'lat-tick':'lng-tick')+axisTickClass(seconds,step);tick.style[lat?'top':'left']=position+'px';axis.append(tick);const labelSeconds=Math.max(1,Math.round(axisStep(span,Math.max(1,Math.floor(pixels/(lat?40:110))))*3600));if(degree||wholeMinute&&pxPerDegree>=120&&(minute%5===0||pxPerDegree>=900)||step<1/60&&seconds%labelSeconds===0){const text=axisFormat(v,lat,degree?1:wholeMinute?1/60:step);labels.push({position,text,extent:lat?15:text.length*6+4,priority:degree?3:wholeMinute?2:1})}}if(!labels.length){const step=axisStep(span,lat?Math.floor(height/45):Math.floor(size.x/120));for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const p=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),text=axisFormat(v,lat,step);labels.push({position:lat?p.y:p.x,text,extent:lat?15:text.length*6+4,priority:0})}}for(const item of labelLayout(labels,lat?10:8)){const el=document.createElement('span');el.className='degree-label '+(lat?'degree-lat':'degree-lng');el.textContent=item.text;el.style[lat?'top':'left']=item.position+'px';axis.append(el)}}}
+function renderAxes(){const size=map.getSize(),height=size.y-(cursorVisibility(state.settings.cursorDisplay).bottom?54:28);if(size.x<100||height<30)return;const bounds=map.getBounds();for(const lat of [false,true]){const axis=$(lat?'latitude-axis':'longitude-axis');axis.replaceChildren();const lo=lat?bounds.getSouth():Math.max(-180,bounds.getWest()),hi=lat?bounds.getNorth():Math.min(180,bounds.getEast()),span=hi-lo,pixels=lat?height:size.x,pxPerDegree=pixels/span;const step=axisStep(span,Math.max(1,Math.floor(pixels/7)));const labels=[];let ticks=0;for(let v=Math.ceil(lo/step)*step;v<=hi&&ticks++<4000;v+=step){const pixel=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),position=lat?pixel.y:pixel.x;if(position<10||position>(lat?height-5:size.x-12))continue;const seconds=Math.round(v*3600),minute=Math.round(v*60),wholeMinute=seconds%60===0,degree=seconds%3600===0,tick=document.createElement('span');tick.className='axis-tick '+(lat?'lat-tick':'lng-tick')+axisTickClass(seconds,step);tick.style[lat?'top':'left']=position+'px';axis.append(tick);const labelSeconds=Math.max(1,Math.round(axisStep(span,Math.max(1,Math.floor(pixels/(lat?40:110))))*3600));if(degree||wholeMinute&&pxPerDegree>=120&&(minute%5===0||pxPerDegree>=900)||step<1/60&&seconds%labelSeconds===0){const text=axisFormat(v,lat,degree?1:wholeMinute?1/60:step);labels.push({position,text,extent:lat?15:text.length*6+4,priority:degree?3:wholeMinute?2:1})}}if(!labels.length){const step=axisStep(span,lat?Math.floor(height/45):Math.floor(size.x/120));for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const p=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),text=axisFormat(v,lat,step);labels.push({position:lat?p.y:p.x,text,extent:lat?15:text.length*6+4,priority:0})}}for(const item of labelLayout(labels,lat?10:8)){const el=document.createElement('span');el.className='degree-label '+(lat?'degree-lat':'degree-lng');el.textContent=item.text;el.style[lat?'top':'left']=item.position+'px';axis.append(el)}}}
 
 function scaleHidesPointNames(value,unit){
  return value*factor(unit)>50*factor('nm')+1e-8;
@@ -535,14 +535,19 @@ function updateProviderNotice(){
  shownBasemap=active;
  clearTimeout(providerTimer);
  const credit=active?.getAttribution?.();
+ document.body.classList.remove('provider-credit-compact');
  providerNotice.innerHTML=credit||'';
  providerNotice.hidden=!credit;
  document.body.classList.toggle('has-provider-credit',!!credit);
  map.invalidateSize({pan:false});
- if(active&&(active===street||active===offlineBasemapLayers.get('protomaps'))){
+ if(credit){
   providerTimer=setTimeout(()=>{
-   providerNotice.hidden=true;
-   document.body.classList.remove('has-provider-credit');
+   if(active===street||active===offlineBasemapLayers.get('protomaps')){
+    providerNotice.hidden=true;
+    document.body.classList.remove('has-provider-credit');
+   }else{
+    document.body.classList.add('provider-credit-compact');
+   }
    map.invalidateSize({pan:false});
   },5000);
  }
@@ -1388,7 +1393,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v239（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v240（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
