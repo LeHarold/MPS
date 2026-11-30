@@ -107,7 +107,7 @@ export function writeGPX(objects,escapeXML){
  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="MPS">'+waypoints.join('')+tracks.join('')+'</gpx>';
 }
 
-export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects}){
+export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF}){
  const byId=id=>document.getElementById(id),toolbar=document.querySelector('.toolbar');
  function tool(id,title,icon,action){
   const button=document.createElement('button');
@@ -135,7 +135,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
  help.innerHTML='<form method="dialog"><button aria-label="關閉說明">關閉</button></form><h2>快捷鍵與操作說明</h2><dl><dt>?</dt><dd>開啟此說明</dd><dt>/</dt><dd>統一搜尋</dd><dt>Esc</dt><dd>取消目前工具</dd><dt>Enter</dt><dd>完成繪圖或多段測距</dd><dt>Ctrl／⌘ + Z</dt><dd>復原</dd><dt>Ctrl／⌘ + Shift + Z</dt><dd>重做</dd><dt>+／−</dt><dd>縮放地圖</dd></dl>';
  document.body.append(help);
  tool('review-help','快捷鍵與操作說明（?）','help',()=>help.showModal());
- tool('review-journey','多段測距','journey',startJourney);
+ tool('review-journey','航線規劃／多段測距','journey',startJourney);
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open]'))return;
   if(event.key==='?'){event.preventDefault();help.showModal();}
@@ -168,27 +168,38 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   const layer=activeLayer(),name=layer.name.replace(/[<>:"/\\|?*]/g,'-'),gpx=format.value==='GPX';
   download(gpx?writeGPX(layer.objects,escapeXML):writeGeoJSON(layer.objects),name+(gpx?'.gpx':'.geojson'),gpx?'application/gpx+xml':'application/geo+json');
  };
- return points=>{
+ const openJourney=(points,previousSpeed='')=>{
   const dialog=document.createElement('dialog');
-  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>多段測距</h2><label>巡航地速（KT） <input type="number" min="1" step="any" inputmode="decimal"></label><p aria-live="polite"></p><ol class="journey-legs"></ol><button type="button">儲存到目前圖層</button>';
+  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>巡航地速（KT） <input type="number" min="1" step="any" inputmode="decimal"></label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
   const speed=dialog.querySelector('input'),summary=dialog.querySelector('p'),list=dialog.querySelector('ol');
   const reference=settings().rulerNorthReference==='true'?'true':'magnetic',suffix=reference==='true'?'T':'M';
-  let total=0;
+  let total=0;const legs=[];
+  speed.value=previousSpeed;
   for(let i=1;i<points.length;i++){
    const leg=navigationReadout({lat:points[i-1][0],lng:points[i-1][1]},{lat:points[i][0],lng:points[i][1]},reference);
    total+=leg.metres;
    const row=document.createElement('li');
    const heading=leg.forward===null?'—':String(Math.round(leg.forward)%360).padStart(3,'0')+'°'+suffix;
-   row.textContent=i+' → '+(i+1)+'　'+heading+'　'+formatDistance(leg.metres);
+   legs.push({row,heading,metres:leg.metres,distance:formatDistance(leg.metres),minutes:null});
    list.append(row);
   }
   const paint=()=>{
    const knots=speed.valueAsNumber,minutes=Number.isFinite(knots)&&knots>=1?Math.round(total/1852/knots*60):null;
+   legs.forEach((leg,i)=>{
+    leg.minutes=minutes===null?null:Math.round(leg.metres/1852/knots*60);
+    leg.row.textContent=(i+1)+' → '+(i+2)+'　'+leg.heading+'　'+leg.distance+(leg.minutes===null?'':'　'+leg.minutes+' 分鐘');
+   });
    summary.textContent='總距離 '+formatDistance(total)+(minutes===null?'':'　預估航行時間 '+Math.floor(minutes/60)+' 小時 '+minutes%60+' 分鐘');
   };
   speed.oninput=paint;paint();
-  dialog.querySelector('button[type=button]').onclick=()=>{saveJourney(points);dialog.close();};
+  dialog.querySelector('[data-save]').onclick=()=>{saveJourney(points);dialog.close();};
+  dialog.querySelector('[data-edit]').onclick=()=>{dialog.close();editJourney(points,next=>openJourney(next,speed.value));};
+  for(const [key,action] of [['xlsx',()=>journeyExcel(points)],['pdf',()=>journeyPDF(points,legs,speed.valueAsNumber>=1?speed.valueAsNumber:null)]]){
+   const button=dialog.querySelector('[data-'+key+']'),status=dialog.querySelector('[data-status]');
+   button.onclick=async()=>{button.disabled=true;status.textContent='正在產生檔案…';try{await action();status.textContent='已產生檔案';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};
+  }
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);dialog.showModal();
  };
+ return openJourney;
 }

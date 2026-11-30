@@ -412,3 +412,25 @@ body .toolbar button,body #workspace button,body #workspace summary{transition-p
 #global-search-dialog .search-name-match input{margin:0;flex:none}
 .journey-legs{max-height:42vh;overflow:auto;padding-inline-start:2rem}
 #review-help:focus-visible,#unit-status:focus-visible,#review-journey:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+#global-search-dialog .search-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#global-search-dialog .search-filter-row>label{min-width:0;width:auto;margin:0}
+#global-search-dialog .search-filter-row>label:first-child{flex:1 1 100%}
+#global-search-dialog .search-filter-row .search-name-match{display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap;overflow-wrap:normal}
+#global-search-dialog .search-filter-row>button{flex:0 0 auto}
+#global-search-dialog .search-filter-row>small{flex:1 0 100%}
+#layer-list .layer-entry>details{flex:1 1 100%;min-width:0;max-width:100%;width:100%}
+#layer-list .layer-entry>details>summary{display:flex;align-items:center;gap:5px}
+#layer-list .layer-entry>details>summary>input{width:auto;flex:none;margin:0}
+#layer-list .layer-entry>details>summary>.layer-name{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#layer-list .layer-entry>details>.layer-object-scroll{width:100%;min-width:0}
+.leaflet-tooltip:is(.mps-label-distance,.distance-label,.distance-drag-target){white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.toolbar-hover-hint{position:fixed;z-index:1700;pointer-events:none;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--text);max-width:min(300px,95vw)}
+.backup-preview-layers{max-height:42vh;overflow:auto}
+.ring-fields{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.ring-fields>label:first-child{flex:1 1 110px}
+.detour-handle{background:#e5f8f2;border:2px solid #1c8879;border-radius:3px;transform-origin:center}
+.detour-bar,.scratchpad-panel{position:absolute;z-index:900;right:10px;top:12px;max-width:calc(100% - 20px);border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);padding:8px}
+.detour-bar:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.scratchpad-panel{width:340px;max-height:calc(100% - 55px);overflow:auto}
+.scratchpad-panel canvas{display:block;width:100%;height:auto;background:#f2f9fa;border:1px solid #9db8c3;touch-action:none;margin:6px 0}
