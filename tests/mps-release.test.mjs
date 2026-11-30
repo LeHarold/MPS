@@ -100,23 +100,42 @@ test('app and PWA shell versions align and cached files exist', () => {
  assert.equal(vm.runInNewContext(source.slice(start,end)+'\nsave()', {save:()=>true,schedulePointTerrain(){}}),true);
 });
 
-test('main-map point names follow the 50 NM threshold in every unit', () => {
+test('main-map names are deferred above 50 NM and remounted without affecting measurements or print', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function scaleHidesPointNames('),end=source.indexOf("map.on('tooltipopen'",start);
- class Marker {}
- class CircleMarker {}
- const context=vm.createContext({factor:unit=>({nm:1852,km:1000,m:1})[unit],L:{Marker,CircleMarker}});
+ const start=source.indexOf('let suppressMapNames'),end=source.indexOf('let scheduleLabelLayoutWhenReady',start);
+ const map={fire(){}},printMap={},events=[];
+ class Tooltip {
+  constructor(options){this.options=options;}
+  onAdd(){events.push('mount');this.element={};}
+  onRemove(){events.push('unmount');}
+  update(){events.push('update');}
+  getElement(){return this.element;}
+  _animateZoom(){events.push('zoom');}
+  _updatePosition(){events.push('position');}
+  static include(methods){Object.assign(this.prototype,methods);}
+ }
+ const context=vm.createContext({map,L:{Tooltip},factor:unit=>({nm:1852,km:1000,m:1})[unit],repositionAreaNames(){},scheduleLabelLayoutWhenReady(){}});
  vm.runInContext(source.slice(start,end),context);
- assert.equal(context.scaleHidesPointNames(50,'nm'),false);
- assert.equal(context.scaleHidesPointNames(100,'nm'),true);
- assert.equal(context.scaleHidesPointNames(92.6,'km'),false);
- assert.equal(context.scaleHidesPointNames(100,'km'),true);
- assert.equal(context.scaleHidesPointNames(92600,'m'),false);
- assert(context.isPointNameTooltip({_source:new CircleMarker(),options:{}}));
- assert(context.isPointNameTooltip({options:{className:'regional-point-name'}}));
- assert(!context.isPointNameTooltip({options:{className:'regional-route-name'}}));
- assert(!context.isPointNameTooltip({_source:new Marker(),options:{mpsCoordinateObjectId:'p'}}));
- assert(!context.isPointNameTooltip({_source:new CircleMarker(),options:{mpsWaypointDistance:true}}));
+ assert.equal(context.scaleHidesNames(50,'nm'),false);
+ assert.equal(context.scaleHidesNames(100,'nm'),true);
+ assert.equal(context.scaleHidesNames(92.6,'km'),false);
+ assert.equal(context.scaleHidesNames(100,'km'),true);
+ assert.equal(context.scaleHidesNames(92600,'m'),false);
+ const name=new Tooltip({permanent:true,className:'regional-route-name'});
+ context.setMapNameVisibility(true);
+ name.onAdd(map);name.update();name._animateZoom({});name._updatePosition();
+ assert.equal(name.getElement(),undefined);
+ assert.deepEqual(events,[]);
+ const distance=new Tooltip({className:'mps-label-distance'}),printName=new Tooltip({});
+ distance.onAdd(map);printName.onAdd(printMap);
+ assert.deepEqual(events,['mount','mount']);
+ context.setMapNameVisibility(false);
+ assert(name.getElement());
+ context.setMapNameVisibility(true);
+ assert.equal(name.getElement(),undefined);
+ name.onRemove(map);
+ context.setMapNameVisibility(false);
+ assert.deepEqual(events,['mount','mount','mount','unmount']);
 });
 
 test('recovering a workspace locates its visible layer only when the current view is empty', () => {

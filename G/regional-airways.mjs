@@ -15,7 +15,7 @@ const regions = [
   ['oceania-pacific','大洋洲、太平洋及其餘洋區','','routes']
 ];
 
-export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) {
+export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair,namesEnabled=()=>true}) {
   const panel=document.createElement('details');
   panel.id='regional-airways';
   panel.innerHTML='<summary>全球民航航路與區域航點（歷史）</summary><div class="section-body"><p>FlightGear／Robin A. Peel，AIRAC 2013.10。新增全球分區僅包含航路線。地理分區採航段中點，涵蓋範圍依來源。僅供歷史比對，勿用於現行飛航或航行規劃。</p><p><a href="https://gitlab.com/flightgear/fgdata/-/tree/next/Navaids" target="_blank" rel="noopener">來源資料</a> · <a href="regional-airways-COPYING.txt">GPL v2 或更新版本</a></p></div>';
@@ -102,6 +102,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
     const prefs=getSettings().regionalAirways||{};
     const bounds=map.getBounds(),center=map.getCenter(),occupied=new Set(),names=new Map();
     routeLabels.clearLayers();
+    const showNames=namesEnabled();
     function canPlace(position){
       const pixel=map.latLngToContainerPoint(position);
       if(pixel.x<28||pixel.y<15||pixel.x>map.getSize().x-28||pixel.y>map.getSize().y-15)return false;
@@ -113,7 +114,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       const pack=loaded.get(id),layers=active.get(id),options=prefs[id]||{};
       if(!pack||!layers)continue;
       const routeIndex=pack.spatial&&options.routes?updateVisibleRoutes(pack,layers,bounds):pack.routeIndex;
-      if(options.routes)for(const [name,segments] of routeIndex){
+      if(showNames&&options.routes)for(const [name,segments] of routeIndex){
         if(!shown(options,'routes',name))continue;
         for(const [a,b] of segments){
           const lng=b[1]+360*Math.round((a[1]-b[1])/360);
@@ -137,6 +138,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
         })).addTo(layers.points);
       }
     }
+    if(!showNames)return;
     for(const [name,{position}] of names){
       if(!canPlace(position))continue;
       L.tooltip({permanent:true,direction:'center',className:'regional-route-name',opacity:1})
@@ -193,5 +195,5 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
     section.append(card);
     if(checks.routes.checked||checks.points?.checked)void update();
   }
-  map.on('moveend',refreshViewport);
+  map.on('moveend mpsnamescalechange',refreshViewport);
 }
