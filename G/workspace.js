@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=235';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=235';
+import {mountRegionalAirways} from './regional-airways.mjs?v=236';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=236';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=235';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=236';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=235';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=236';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=235';
+import {printRaster} from './print-raster.mjs?v=236';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=235';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=236';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=235';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=236';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -193,7 +193,36 @@ function axisFormat(value,lat,step){const v=lat?value:((value+180)%360+360)%360-
 function axisStep(range,count){const rough=range/Math.max(1,count);return[1/3600,2/3600,5/3600,10/3600,15/3600,30/3600,1/60,2/60,5/60,10/60,15/60,30/60,1,2,5,10,15,20,30,45,60,90,180].find(s=>s>=rough)||180}
 function renderAxes(){const size=map.getSize(),height=size.y-(cursorVisibility(state.settings.cursorDisplay).bottom?54:28);if(size.x<100||height<30)return;const bounds=map.getBounds();for(const lat of [false,true]){const axis=$(lat?'latitude-axis':'longitude-axis');axis.replaceChildren();const lo=lat?bounds.getSouth():bounds.getWest(),hi=lat?bounds.getNorth():bounds.getEast(),span=hi-lo,pixels=lat?height:size.x,pxPerDegree=pixels/span;const step=axisStep(span,Math.max(1,Math.floor(pixels/7)));const labels=[];let ticks=0;for(let v=Math.ceil(lo/step)*step;v<=hi&&ticks++<4000;v+=step){const pixel=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),position=lat?pixel.y:pixel.x;if(position<10||position>(lat?height-5:size.x-12))continue;const seconds=Math.round(v*3600),minute=Math.round(v*60),wholeMinute=seconds%60===0,degree=seconds%3600===0,tick=document.createElement('span');tick.className='axis-tick '+(lat?'lat-tick':'lng-tick')+axisTickClass(seconds,step);tick.style[lat?'top':'left']=position+'px';axis.append(tick);const labelSeconds=Math.max(1,Math.round(axisStep(span,Math.max(1,Math.floor(pixels/(lat?40:110))))*3600));if(degree||wholeMinute&&pxPerDegree>=120&&(minute%5===0||pxPerDegree>=900)||step<1/60&&seconds%labelSeconds===0){const text=axisFormat(v,lat,degree?1:wholeMinute?1/60:step);labels.push({position,text,extent:lat?15:text.length*6+4,priority:degree?3:wholeMinute?2:1})}}if(!labels.length){const step=axisStep(span,lat?Math.floor(height/45):Math.floor(size.x/120));for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const p=map.latLngToContainerPoint(lat?[v,map.getCenter().lng]:[map.getCenter().lat,v]),text=axisFormat(v,lat,step);labels.push({position:lat?p.y:p.x,text,extent:lat?15:text.length*6+4,priority:0})}}for(const item of labelLayout(labels,lat?10:8)){const el=document.createElement('span');el.className='degree-label '+(lat?'degree-lat':'degree-lng');el.textContent=item.text;el.style[lat?'top':'left']=item.position+'px';axis.append(el)}}}
 
-function updateScale(){const y=Math.max(0,map.getSize().y-(cursorVisibility(state.settings.cursorDisplay).bottom?62:40)),a=map.containerPointToLatLng([15,y]),b=map.containerPointToLatLng([115,y]),range=distance([a.lat,a.lng],[b.lat,b.lng])/factor(state.settings.unit);if(!(range>0))return;const p=10**Math.floor(Math.log10(range)),value=([5,2,1].find(n=>n*p<=range)||1)*p;scaleElement.style.width=100*value/range+'px';scaleElement.textContent=Number(value.toPrecision(6))+' '+state.settings.unit.toUpperCase()}
+function scaleHidesPointNames(value,unit){
+ return value*factor(unit)>50*factor('nm')+1e-8;
+}
+function isPointNameTooltip(label){
+ const source=label._source,options=label.options;
+ if(options.mpsCoordinateObjectId||options.mpsDistancePoints||options.mpsWaypointDistance||
+    /cursor-readout|object-coordinate-label|mps-label-distance/.test(options.className||''))return false;
+ return source instanceof L.Marker||source instanceof L.CircleMarker||
+  ['waypoint','airport'].includes(options.mpsCategory)||/regional-point-name/.test(options.className||'');
+}
+map.on('tooltipopen',event=>{
+ const label=event.tooltip;
+ label.getElement()?.classList.toggle('point-scale-name',isPointNameTooltip(label));
+});
+let scheduleLabelLayoutWhenReady=()=>{};
+function updateScale(){
+ const y=Math.max(0,map.getSize().y-(cursorVisibility(state.settings.cursorDisplay).bottom?62:40));
+ const a=map.containerPointToLatLng([15,y]),b=map.containerPointToLatLng([115,y]);
+ const unit=state.settings.unit,range=distance([a.lat,a.lng],[b.lat,b.lng])/factor(unit);
+ if(!(range>0))return;
+ const p=10**Math.floor(Math.log10(range)),value=([5,2,1].find(n=>n*p<=range)||1)*p;
+ const hide=scaleHidesPointNames(value,unit);
+ const mapElement=map.getContainer();
+ if(mapElement.classList.contains('hide-point-scale-names')!==hide){
+  mapElement.classList.toggle('hide-point-scale-names',hide);
+  scheduleLabelLayoutWhenReady();
+ }
+ scaleElement.style.width=100*value/range+'px';
+ scaleElement.textContent=Number(value.toPrecision(6))+' '+unit.toUpperCase();
+}
 const instrumentSizes={ruler:{width:480,height:90},protractor:{width:320,height:320}};
 function instrumentGeometry(name){const el=$(name),s=state.instruments[name],size=map.getSize(),w=el.clientWidth||instrumentSizes[name].width*(Number.isFinite(s.scale)&&s.scale>0?s.scale:1),h=el.clientHeight||(name==='ruler'?90:w);return{cx:(Number.isFinite(s.x)?s.x:.5)*Math.max(1,size.x),cy:(Number.isFinite(s.y)?s.y:.5)*Math.max(1,size.y),width:w,height:h,rotation:Number.isFinite(s.rotation)?s.rotation:0}}
 function instrumentPoint(geometry,x,y){const g=geometry;return pointOnInstrument(g.cx,g.cy,g.rotation,g.width,g.height,x,y)}
@@ -967,12 +996,13 @@ function scheduleLabelLayout(){clearTimeout(labelLayoutTimer);labelLayoutTimer=s
 function labelCategory(label){if(label.options.mpsCategory)return label.options.mpsCategory;const source=label._source||label,at=label.getLatLng();let category=draw.hasLayer(source)||draw.hasLayer(label)?'user':fixes.hasLayer(source)?'waypoint':routeLines.hasLayer(source)?'route':airportGroup.hasLayer(source)?'airport':referenceGroup.hasLayer(source)||referenceGroup.hasLayer(label)?'reference':'user';if(label.options.mpsDistancePoints||label.getElement()?.dataset.distanceDrag)category='distance';return category}
 function layoutMapLabels(){
  if(map._animatingZoom)return;deduplicateMapLabels(map);labelLeaders.replaceChildren();const labels=[],elements=new Map(),bounds=map.getContainer().getBoundingClientRect(),enabled=state.settings.labelAvoidance!==false;let id=0;
- map.eachLayer(label=>{if(!(label instanceof L.Tooltip)||!label.options.permanent||label.options.className?.includes('cursor-readout'))return;const el=label.getElement(),at=label.getLatLng();if(!el||!at||el.dataset.mpsDuplicate==='true'||compassGroup.hasLayer(label._source||label)||draft.hasLayer(label._source||label))return;const key=label.options.mpsLabelKey||label.options.mpsStableKey||el.textContent.trim()+'@'+at.lat.toFixed(7)+','+at.lng.toFixed(7),manual=state.settings.labelPositions?.[key],automatic=label.areaPoints?null:state.settings.labelAutoPositions?.[key],base=label.options.mpsBaseOffset||[label.options.offset?.x||0,label.options.offset?.y||0],value=stableLabelOffset(base,manual,automatic,enabled),initial=L.point(value.x,value.y);label.options.mpsLabelKey=key;label.options.offset=initial;label.options.mpsAutoOffset=manual?null:enabled&&automatic?[automatic.x,automatic.y]:null;label.update();el.style.visibility='';let r=el.getBoundingClientRect();const origin=constrainNameOffset(label,map,initial,r,bounds),sx=origin.x-initial.x,sy=origin.y-initial.y;if(sx||sy){label.options.offset=origin;label.update();r={left:r.left+sx,right:r.right+sx,top:r.top+sy,bottom:r.bottom+sy,width:r.width,height:r.height};label.options.mpsAutoOffset=[sx,sy]}if(!r.width||r.right<bounds.left||r.left>bounds.right||r.bottom<bounds.top||r.top>bounds.bottom){if(enabled&&!manual&&!automatic&&rememberLabelOffset(state.settings,key,initial,base))queueLabelPositionSave();return}let category=labelCategory(label);label.options.mpsCategory=category;el.dataset.mpsCategory=category;el.classList.add('mps-label-'+category);if(!label.options.className?.includes('mps-label-'+category))label.options.className=((label.options.className||'')+' mps-label-'+category).trim();if(manual)category='manual';const object=getObject()?.object;if(object&&(objectPaths.get(selected)===label._source||(draw.hasLayer(label._source||label)&&object.points.some(p=>Math.abs(p[0]-at.lat)<1e-7&&Math.abs(p[1]-at.lng)<1e-7))))category='selected';const n=id++,anchor=map.latLngToContainerPoint(at),limited=constrainedName(label);elements.set(n,{label,el,base,manual,at,origin,rect:r,key});labels.push({id:n,x:r.left-bounds.left,y:r.top-bounds.top,w:r.width,h:r.height,priority:labelRank(category,state.settings.labelPriority),fixed:!!label.areaPoints||!!automatic||category==='manual'||category==='distance'||category==='selected',anchor:limited?{x:anchor.x,y:anchor.y}:null,maxGapPx:undefined})});
+ map.eachLayer(label=>{if(!(label instanceof L.Tooltip)||!label.options.permanent||label.options.className?.includes('cursor-readout'))return;const el=label.getElement(),at=label.getLatLng();if(!el||!at||el.closest('.hide-point-scale-names')&&isPointNameTooltip(label)||el.dataset.mpsDuplicate==='true'||compassGroup.hasLayer(label._source||label)||draft.hasLayer(label._source||label))return;const key=label.options.mpsLabelKey||label.options.mpsStableKey||el.textContent.trim()+'@'+at.lat.toFixed(7)+','+at.lng.toFixed(7),manual=state.settings.labelPositions?.[key],automatic=label.areaPoints?null:state.settings.labelAutoPositions?.[key],base=label.options.mpsBaseOffset||[label.options.offset?.x||0,label.options.offset?.y||0],value=stableLabelOffset(base,manual,automatic,enabled),initial=L.point(value.x,value.y);label.options.mpsLabelKey=key;label.options.offset=initial;label.options.mpsAutoOffset=manual?null:enabled&&automatic?[automatic.x,automatic.y]:null;label.update();el.style.visibility='';let r=el.getBoundingClientRect();const origin=constrainNameOffset(label,map,initial,r,bounds),sx=origin.x-initial.x,sy=origin.y-initial.y;if(sx||sy){label.options.offset=origin;label.update();r={left:r.left+sx,right:r.right+sx,top:r.top+sy,bottom:r.bottom+sy,width:r.width,height:r.height};label.options.mpsAutoOffset=[sx,sy]}if(!r.width||r.right<bounds.left||r.left>bounds.right||r.bottom<bounds.top||r.top>bounds.bottom){if(enabled&&!manual&&!automatic&&rememberLabelOffset(state.settings,key,initial,base))queueLabelPositionSave();return}let category=labelCategory(label);label.options.mpsCategory=category;el.dataset.mpsCategory=category;el.classList.add('mps-label-'+category);if(!label.options.className?.includes('mps-label-'+category))label.options.className=((label.options.className||'')+' mps-label-'+category).trim();if(manual)category='manual';const object=getObject()?.object;if(object&&(objectPaths.get(selected)===label._source||(draw.hasLayer(label._source||label)&&object.points.some(p=>Math.abs(p[0]-at.lat)<1e-7&&Math.abs(p[1]-at.lng)<1e-7))))category='selected';const n=id++,anchor=map.latLngToContainerPoint(at),limited=constrainedName(label);elements.set(n,{label,el,base,manual,at,origin,rect:r,key});labels.push({id:n,x:r.left-bounds.left,y:r.top-bounds.top,w:r.width,h:r.height,priority:labelRank(category,state.settings.labelPriority),fixed:!!label.areaPoints||!!automatic||category==='manual'||category==='distance'||category==='selected',anchor:limited?{x:anchor.x,y:anchor.y}:null,maxGapPx:undefined})});
  if(!enabled){renderLabelConnections(map);$('label-layout-status').textContent='已關閉自動避讓；標籤可自由移動';return}const guide=operationGuide.getBoundingClientRect(),obstacles=[];if(guide.width)obstacles.push({x:guide.left-bounds.left,y:guide.top-bounds.top,w:guide.width,h:guide.height});const placed=placeLabelBoxes(labels,{x:Math.min(62,bounds.width/4),y:24,w:Math.max(1,bounds.width-Math.min(62,bounds.width/4)-8),h:Math.max(1,bounds.height-58)},obstacles,false);let moved=0,hidden=0;
  for(const p of placed){const{label,el,base,manual,at,origin,rect,key}=elements.get(p.id);el.style.visibility=p.hidden?'hidden':'';if(p.hidden){hidden++;continue}const proposed=L.point(origin.x+p.dx,origin.y+p.dy),predicted={left:rect.left+p.dx,right:rect.right+p.dx,top:rect.top+p.dy,bottom:rect.bottom+p.dy,width:rect.width,height:rect.height},offset=constrainNameOffset(label,map,proposed,predicted,bounds);label.options.offset=offset;label.options.mpsAutoOffset=[offset.x-base[0]-(manual?.x||0),offset.y-base[1]-(manual?.y||0)];if(!manual&&rememberLabelOffset(state.settings,key,offset,base))queueLabelPositionSave();label.update();const dx=offset.x-origin.x,dy=offset.y-origin.y;if(dx||dy){const start=map.latLngToContainerPoint(at),box={left:rect.left+dx-bounds.left,right:rect.right+dx-bounds.left,top:rect.top+dy-bounds.top,bottom:rect.bottom+dy-bounds.top},line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',start.x);line.setAttribute('y1',start.y);line.setAttribute('x2',Math.max(box.left,Math.min(box.right,start.x)));line.setAttribute('y2',Math.max(box.top,Math.min(box.bottom,start.y)));labelLeaders.append(line);moved++}}
  renderLabelConnections(map);$('label-layout-status').textContent='標籤無移動距離限制；已避讓 '+moved+' 個標籤'+(hidden?'；暫隱 '+hidden+' 個':'');
 }
 
+scheduleLabelLayoutWhenReady=scheduleLabelLayout;
 map.on('layeradd moveend zoomend resize',scheduleLabelLayout);map.getContainer().addEventListener('pointerup',scheduleLabelLayout);scheduleLabelLayout();
 
 let backupHistory=null;try{backupHistory=await openBackupHistory(bundleNamespace)}catch(e){console.warn('Backup history unavailable',e)}
@@ -1346,7 +1376,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v235（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v236（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {

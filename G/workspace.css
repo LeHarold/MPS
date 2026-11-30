@@ -353,3 +353,5 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
 
 #workspace .section-body{animation:none}
 #workspace fieldset{margin-inline:0}
+
+#map.hide-point-scale-names .point-scale-name{display:none!important}

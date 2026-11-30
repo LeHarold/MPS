@@ -88,3 +88,22 @@ test('app and PWA shell versions align and cached files exist', () => {
  const start=source.indexOf('const saveBeforeTerrain=save;'),end=source.indexOf('\n};',start)+3;
  assert.equal(vm.runInNewContext(source.slice(start,end)+'\nsave()', {save:()=>true,schedulePointTerrain(){}}),true);
 });
+
+test('main-map point names follow the 50 NM threshold in every unit', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const start=source.indexOf('function scaleHidesPointNames('),end=source.indexOf("map.on('tooltipopen'",start);
+ class Marker {}
+ class CircleMarker {}
+ const context=vm.createContext({factor:unit=>({nm:1852,km:1000,m:1})[unit],L:{Marker,CircleMarker}});
+ vm.runInContext(source.slice(start,end),context);
+ assert.equal(context.scaleHidesPointNames(50,'nm'),false);
+ assert.equal(context.scaleHidesPointNames(100,'nm'),true);
+ assert.equal(context.scaleHidesPointNames(92.6,'km'),false);
+ assert.equal(context.scaleHidesPointNames(100,'km'),true);
+ assert.equal(context.scaleHidesPointNames(92600,'m'),false);
+ assert(context.isPointNameTooltip({_source:new CircleMarker(),options:{}}));
+ assert(context.isPointNameTooltip({options:{className:'regional-point-name'}}));
+ assert(!context.isPointNameTooltip({options:{className:'regional-route-name'}}));
+ assert(!context.isPointNameTooltip({_source:new Marker(),options:{mpsCoordinateObjectId:'p'}}));
+ assert(!context.isPointNameTooltip({_source:new CircleMarker(),options:{mpsWaypointDistance:true}}));
+});
