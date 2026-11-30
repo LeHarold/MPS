@@ -1,6 +1,6 @@
 import {validatePointMOMs} from './point-relations.mjs?v=191';
 import {parseCoordinate} from './coordinates.mjs';
-export const factor=u=>({nm:1852,km:1000,m:1}[u]||1852);
+export const factor=u=>({nm:1852,km:1000,m:1,mi:1609.344}[u]||1852);
 export const rad=n=>n*Math.PI/180;
 export function distance(a,b){const x=Math.sin(rad(b[0]-a[0])/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(rad(b[1]-a[1])/2)**2;return 12742017.6*Math.atan2(Math.sqrt(x),Math.sqrt(Math.max(0,1-x)))}
 export function dms(v,lat){const t=Math.round(Math.abs(v)*36000),d=Math.floor(t/36000),m=Math.floor(t%36000/600),s=(t%600/10).toFixed(1);return`${String(d).padStart(lat?2:3,'0')}°${String(m).padStart(2,'0')}′${s.padStart(4,'0')}″${lat?(v<0?'S':'N'):(v<0?'W':'E')}`}

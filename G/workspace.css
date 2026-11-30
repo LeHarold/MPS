@@ -394,3 +394,21 @@ body main,body.layout-editing main{padding-inline:env(safe-area-inset-left,0px) 
 .layer-entry summary small{white-space:nowrap;flex:none;overflow-wrap:normal;font-variant-numeric:tabular-nums}
 
 .provider-credit-compact .bottom > .provider-credit-strip{font-size:9px;line-height:1.1}
+
+/* Toolbar icons and controls share the current theme without cross-fading. */
+.review-icon{display:inline-block;vertical-align:middle;flex:none}
+#duplicate-layer .review-icon{width:16px;height:16px}
+#unit-status{padding:2px 6px;min-width:2.6em;font:inherit;font-weight:700;cursor:pointer}
+header .header-status{display:flex;align-items:center}
+body.bright-mode #workspace :is(.section-body,.layout-group-menu) button:not(.workspace-color-button,.swatch){
+ background:#e7f2f6;color:#173743;border-color:#a8bfca;
+}
+body.bright-mode #workspace button:is(.primary,[aria-pressed=true]):not(.workspace-color-button,.swatch),
+body.bright-mode .toolbar .icon-button.active{background:#c1e5dc;color:#103e35;border-color:#7aafa1}
+body.bright-mode #workspace button.danger{background:#f8e4e3;color:#792b2a;border-color:#ce9d9c}
+body.bright-mode #workspace button:disabled{color:#4c626d}
+body .toolbar button,body #workspace button,body #workspace summary{transition-property:transform,box-shadow}
+#global-search-dialog label.search-name-match{display:flex;align-items:center;gap:.45rem}
+#global-search-dialog .search-name-match input{margin:0;flex:none}
+.journey-legs{max-height:42vh;overflow:auto;padding-inline-start:2rem}
+#review-help:focus-visible,#unit-status:focus-visible,#review-journey:focus-visible{outline:2px solid var(--mint);outline-offset:2px}

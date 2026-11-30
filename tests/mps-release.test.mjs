@@ -103,7 +103,7 @@ test('app and PWA shell versions align and cached files exist', () => {
 
 test('main-map names are deferred above 50 NM and remounted without affecting measurements or print', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('let suppressMapNames'),end=source.indexOf('let scheduleLabelLayoutWhenReady',start);
+ const start=source.indexOf('let suppressMapNames'),end=source.indexOf('const linkTooltipAria=',start);
  const map={fire(){}},printMap={},events=[];
  class Tooltip {
   constructor(options){this.options=options;}
@@ -233,4 +233,28 @@ test('global facility snapshot contains unique civil airports and commercial por
  assert.equal(new Set(airports.map(row=>row.id)).size,airports.length);
  assert(airports.every(({category,position})=>['civil','port'].includes(category)&&Math.abs(position[0])<=90&&Math.abs(position[1])<=180));
  for(const continent of ['AS','EU','AF','NA','SA','OC'])for(const category of ['civil','port'])assert(airports.some(row=>row.continent===continent&&row.category===category));
+});
+
+test('GeoJSON exchanges point, line and polygon coordinates with elevations', async () => {
+ const {readGeoJSON,writeGeoJSON}=await import('../G/review-tools.mjs');
+ const fixtures=[
+  {type:'point',name:'A',description:'Point',points:[[25,120,45]]},
+  {type:'line',name:'B',description:'',points:[[25,179,75],[26,-179,80]]},
+  {type:'polygon',name:'C',description:'',points:[[1,2,0],[2,3,0],[2,2,0]]}
+ ];
+ assert.deepEqual(readGeoJSON(JSON.parse(writeGeoJSON(fixtures))),fixtures);
+ assert.throws(()=>readGeoJSON({type:'Point',coordinates:[181,25]}),/無效/);
+});
+
+test('GPX exchanges waypoints and separated track segments, with optional heights', async () => {
+ const {readGPX,writeGPX}=await import('../G/review-tools.mjs');
+ const node=(localName,children=[],attrs={},textContent='')=>({localName,children,getAttribute:key=>attrs[key],textContent});
+ const a=node('trkpt',[node('ele',[],{},'123')],{lat:'25',lon:'121'});
+ const b=node('trkpt',[],{lat:'26',lon:'122'});
+ const xml={querySelector:()=>null,documentElement:node('gpx',[node('trk',[node('name',[],{},'A&B'),node('trkseg',[a,b]),node('trkseg',[b,a])])])};
+ const tracks=readGPX(xml);
+ assert.equal(tracks.length,2);
+ assert.deepEqual(tracks[0].points,[[25,121,123],[26,122,0]]);
+ assert.match(writeGPX(tracks,value=>value.replaceAll('&','&amp;')),/<name>A&amp;B<\/name>/);
+ assert.throws(()=>readGPX({...xml,documentElement:node('gpx',[node('wpt')])}),/無效/);
 });
