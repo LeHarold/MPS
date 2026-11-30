@@ -82,7 +82,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
         for(const [a,b] of segments){
           if(Math.abs(a[1]-b[1])>180)continue;
           const position=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-          if(!bounds.contains(position))continue;
+          if(!bounds.contains(map.mpsNearestLatLng?.(position)||position))continue;
           const score=(position[0]-center.lat)**2+(position[1]-center.lng)**2;
           if(!names.has(name)||score<names.get(name).score)names.set(name,{position,score});
         }
@@ -91,7 +91,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       if(!options.points||map.getZoom()<7)continue;
       for(const [name,lat,lng] of pack.points){
         const position=[lat,lng];
-        if(!bounds.contains(position))continue;
+        if(!bounds.contains(map.mpsNearestLatLng?.(position)||position))continue;
         const key=[name,lat,lng].join(':');
         const marker=L.circleMarker(position,{renderer,radius:3,color,weight:1.2,fillOpacity:.72,mpsName:name});
         marker.bindPopup(()=>detail(name,[formatPair(position),label+' · AIRAC 2013.10'],shown(options,'points',key),visible=>{

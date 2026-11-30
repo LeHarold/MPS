@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {connectGoogleWorkspace} from '../G/google-workspace.mjs';
 import {ObjectSpatialIndex,diffVisible} from '../G/spatial-objects.mjs';
+import {standardLongitude,unwrapLongitudes,pointsNearWorld,worldMinimumZoom} from '../G/continuous-world.mjs';
 import {printRaster} from '../G/print-raster.mjs';
 
 test('current release loads Drive data, remembers it and restores the pre-load project', async () => {
@@ -137,11 +138,8 @@ test('recovering a workspace locates its visible layer only when the current vie
  assert.equal(context.focusRestoredLayers({layers:[project.layers[0]]}),false);
 });
 
-test('online world tiles do not repeat and imagery credits compact after five seconds', () => {
+test('imagery credits compact after five seconds', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const tileDeclaration=source.split(/\r?\n/).find(line=>line.startsWith('const street=L.tileLayer'));
- assert.equal((tileDeclaration.match(/noWrap:true/g)||[]).length,2);
- assert.match(source,/maxBounds:\[\[-85\.051128,-180\],\[85\.051128,180\]\]/);
  const from=source.indexOf('function updateProviderNotice()'),to=source.indexOf("map.on(",from);
  const street={getAttribution:()=> 'OSM'},satellite={getAttribution:()=> 'Esri'};
  const classes=new Set(),notice={};
@@ -156,4 +154,14 @@ test('online world tiles do not repeat and imagery credits compact after five se
  timer();assert(classes.has('provider-credit-compact'));assert.equal(notice.hidden,false);
  active=street;context.updateProviderNotice();timer();
  assert.equal(notice.hidden,true);assert(!classes.has('has-provider-credit'));
+});
+
+test('world wrapping uses short paths and a single viewport-wide world', () => {
+ assert.deepEqual(unwrapLongitudes([{lng:179},{lng:-179},{lng:-177}]),[179,181,183]);
+ assert.deepEqual(pointsNearWorld([[4,179,0],[4,-179,0]],-175),[[4,-181,0],[4,-179,0]]);
+ assert.equal(standardLongitude(181),-179);
+ assert.equal(standardLongitude(-181),179);
+ for(const width of [375,390,430,844,1694,2560]){
+  assert(Math.abs(256*2**worldMinimumZoom(width)-width)<1e-8);
+ }
 });
