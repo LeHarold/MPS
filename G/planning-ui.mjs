@@ -7,7 +7,8 @@ export function installToolbarHints(document){
  function clear(){clearTimeout(timer);current=null;tip.hidden=true;}
  function show(event){
   const button=event.target.closest?.(selector);
-  if(!button||button===current||event.pointerType==='touch'||button.disabled)return;
+  if(!button){clear();return;}
+  if(button===current||event.pointerType==='touch'||button.disabled)return;
   clear();current=button;
   timer=setTimeout(()=>{
    const title=button.title||button.getAttribute('aria-label');
@@ -25,6 +26,61 @@ export function installToolbarHints(document){
  document.addEventListener('focusout',leave);
  document.addEventListener('click',clear,true);
  document.addEventListener('scroll',clear,true);
+ document.addEventListener('pointerleave',clear);
+ document.addEventListener('visibilitychange',clear);
+ window.addEventListener('blur',clear);
+}
+
+const checklistPhases=[['preflight','飛行前'],['inflight','飛行中'],['emergency','緊急程序']];
+export function installChecklist({document,settings,save,toolbar,icon,download,toast}){
+ const button=document.createElement('button');
+ button.type='button';button.id='checklist-tool';button.className='icon-button';
+ button.title='離線檢查表';button.setAttribute('aria-label',button.title);button.innerHTML=icon;
+ toolbar.append(button);
+ const panel=document.createElement('details');panel.className='scratchpad-panel checklist-panel';panel.hidden=true;
+ panel.innerHTML='<summary>離線檢查表</summary><div><label>階段 <select></select></label><ul></ul><form><label>新增項目 <input required maxlength="160"></label><button>新增</button></form><div class="row"><button type="button" data-reset>重設勾選</button><button type="button" data-import>匯入 JSON</button><button type="button" data-export>匯出 JSON</button><button type="button" data-close>關閉</button></div><input type="file" accept=".json" hidden></div>';
+ document.querySelector('.map-wrap').append(panel);
+ const phase=panel.querySelector('select'),list=panel.querySelector('ul'),form=panel.querySelector('form'),file=panel.querySelector('[type=file]');
+ const data=()=>settings().checklist??={};
+ const items=()=>data()[phase.value]??=[];
+ for(const [value,name] of checklistPhases)phase.add(new Option(name,value));
+ function paint(){
+  list.replaceChildren();
+  for(const [index,item] of items().entries()){
+   const row=document.createElement('li'),label=document.createElement('label'),check=document.createElement('input'),skip=document.createElement('button'),remove=document.createElement('button');
+   check.type='checkbox';check.checked=item.status==='done';check.onchange=()=>{item.status=check.checked?'done':'';save();paint();};
+   label.append(check,item.text);
+   skip.type=remove.type='button';skip.textContent=item.status==='skip'?'已略過':'略過';remove.textContent='移除';
+   skip.onclick=()=>{item.status=item.status==='skip'?'':'skip';save();paint();};
+   remove.onclick=()=>{items().splice(index,1);save();paint();};
+   row.append(label,skip,remove);list.append(row);
+  }
+ }
+ function close(){panel.open=false;panel.hidden=true;}
+ button.onclick=()=>{if(panel.open){close();return;}panel.hidden=false;panel.open=true;paint();};
+ panel.querySelector('[data-close]').onclick=close;
+ phase.onchange=paint;
+ form.onsubmit=event=>{event.preventDefault();const input=form.querySelector('input'),text=input.value.trim();if(!text||items().length>=150)return;items().push({text,status:''});input.value='';save();paint();};
+ panel.querySelector('[data-reset]').onclick=()=>{items().forEach(item=>item.status='');save();paint();};
+ panel.querySelector('[data-export]').onclick=()=>download(JSON.stringify(data(),null,2),'MPS-checklist.json','application/json');
+ panel.querySelector('[data-import]').onclick=()=>file.click();
+ file.onchange=async()=>{
+  const selected=file.files[0];if(!selected)return;
+  try{
+   if(selected.size>200000)throw Error('檢查表超過 200 KB');
+   const value=JSON.parse(await selected.text()),next={};
+   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('檢查表格式不正確');
+   for(const [key] of checklistPhases){
+    const entries=value[key]??[];
+    if(!Array.isArray(entries)||entries.length>150||entries.some(item=>typeof item?.text!=='string'||!item.text.trim()||item.text.length>160))throw Error('檢查表項目無效');
+    next[key]=entries.map(({text,status})=>({text,status:['done','skip'].includes(status)?status:''}));
+   }
+   if(!confirm('以匯入的檢查表取代目前檢查表？'))return;
+   settings().checklist=next;save();paint();
+  }catch(error){toast(error.message);}
+  finally{file.value='';}
+ };
+ return ()=>{if(panel.open)paint();};
 }
 
 const templates={
