@@ -153,7 +153,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       });
     }
   }
-  for(const [id,label] of regions){
+  for(const [id,label,,onlyRoutes] of regions){
     const card=document.createElement('fieldset');
     const heading=document.createElement('legend');heading.textContent=label;
     const status=document.createElement('p');status.setAttribute('role','status');
@@ -183,6 +183,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       catch(error){status.textContent=error.message+'，可重新勾選重試。';}
     };
     for(const [kind,text] of [['routes','航路'],['routesNames','顯示航路名稱'],['points','航點'],['pointsNames','顯示航點名稱']]){
+      if(onlyRoutes&&kind.startsWith('points'))continue;
       const row=document.createElement('label');
       const check=document.createElement('input');check.type='checkbox';checks[kind]=check;
       check.checked=!!getSettings().regionalAirways?.[id]?.[kind];
