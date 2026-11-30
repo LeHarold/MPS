@@ -378,3 +378,5 @@ body.has-provider-credit main,body.has-provider-credit.layout-editing main{heigh
  #print-dialog{max-height:calc(var(--mps-viewport-height,100dvh) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px)}
  .map-sources-toggle::after,.ruler .instrument-zero::after,.ruler .instrument-end::after{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
+
+.layer-entry summary small{white-space:nowrap;flex:none;overflow-wrap:normal;font-variant-numeric:tabular-nums}

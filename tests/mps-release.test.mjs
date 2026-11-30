@@ -117,3 +117,22 @@ test('main-map point names follow the 50 NM threshold in every unit', () => {
  assert(!context.isPointNameTooltip({_source:new Marker(),options:{mpsCoordinateObjectId:'p'}}));
  assert(!context.isPointNameTooltip({_source:new CircleMarker(),options:{mpsWaypointDistance:true}}));
 });
+
+test('recovering a workspace locates its visible layer only when the current view is empty', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const from=source.indexOf('function focusRestoredLayers('),to=source.indexOf('function restoreCompleteProject()',from);
+ const layer={id:'visible',visible:true,objects:[{points:[[25,121]]},{visible:false,points:[[60,40]]}]};
+ const project={activeLayerId:'hidden',layers:[{id:'hidden',visible:false,objects:[{points:[[1,2]]}]},layer]};
+ let current=[],fitted;
+ const context=vm.createContext({
+  userSpatialIndex:{query:()=>current},usableMapSize:()=>true,spatialBounds:()=>({}),
+  map:{getSize:()=>({x:300,y:400}),fitBounds:bounds=>{fitted=bounds.points}},
+  L:{latLngBounds:()=>({points:[],extend(point){this.points.push(point)},isValid(){return !!this.points.length}})}
+ });
+ vm.runInContext(source.slice(from,to),context);
+ assert.equal(context.focusRestoredLayers(project),true);
+ assert.deepEqual(fitted.map(point=>Array.from(point)),[[25,121]]);
+ current=[{layer,object:layer.objects[0]}];
+ assert.equal(context.focusRestoredLayers(project),false);
+ assert.equal(context.focusRestoredLayers({layers:[project.layers[0]]}),false);
+});

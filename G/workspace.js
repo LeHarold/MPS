@@ -1,11 +1,11 @@
-import {mountRegionalAirways} from './regional-airways.mjs?v=238';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=238';
+import {mountRegionalAirways} from './regional-airways.mjs?v=239';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=239';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=238';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=239';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -13,14 +13,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=238';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=239';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=238';
+import {printRaster} from './print-raster.mjs?v=239';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=238';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=239';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -34,7 +34,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=238';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=239';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -1073,7 +1073,19 @@ map.on('tooltipopen',event=>{const label=event.tooltip;if(label&&!label.options.
 
 // Complete project snapshots include the view and workspace presentation as well as every setting.
 function captureCompleteProject(){const data=clone(state);data.settings.workspacePresentation={collapsed:document.body.classList.contains('collapsed'),openPanels:[...$('workspace').querySelectorAll(':scope>details[id][open]')].map(n=>n.id),openDetails:[...$('workspace').querySelectorAll('details')].filter(n=>n.open).map(n=>workspaceDetailKey(n)),scrollTop:$('workspace').scrollTop};if(typeof references!=='undefined'&&references.length)data.settings.referenceVisibility=Object.fromEntries(references.map(ref=>[ref.id,state.settings.referenceVisibility?.[ref.id]!==false]));data.settings.mapView={center:[map.getCenter().lat,map.getCenter().lng],zoom:map.getZoom()};return data}
-function restoreCompleteProject(){if(state.settings.printPreferences){try{applyPrintTemplate(state.settings.printPreferences)}catch{}}$('print-grid').checked=state.settings.printGrid===true;const prefs=state.settings.workspacePresentation,view=state.settings.mapView;applyTheme();if(prefs){document.body.classList.toggle('collapsed',!!prefs.collapsed);$('workspace-toggle').setAttribute('aria-expanded',String(!prefs.collapsed));for(const panel of $('workspace').querySelectorAll(':scope>details[id]'))panel.open=prefs.openPanels?.includes(panel.id)||false;if(Array.isArray(prefs.openDetails)){const opened=new Set(prefs.openDetails);for(const detail of $('workspace').querySelectorAll('details'))detail.open=opened.has(workspaceDetailKey(detail))}requestAnimationFrame(()=>{$('workspace').scrollTop=prefs.scrollTop||0;map.invalidateSize()})}if(view?.center?.length===2&&view.center.every(Number.isFinite)&&Number.isFinite(view.zoom))map.setView(view.center,view.zoom)}
+function focusRestoredLayers(project){
+ const visible=layer=>layer.visible&&(layer.opacity??1)>0&&layer.objects.some(object=>object.visible!==false&&(object.opacity??1)>0);
+ const preferred=project.layers.find(layer=>layer.id===project.activeLayerId&&visible(layer))||project.layers.find(visible);
+ if(!preferred||!userSpatialIndex||!usableMapSize(map.getSize()))return false;
+ const onScreen=userSpatialIndex.query(spatialBounds(map),0).some(({layer,object})=>(layer.opacity??1)>0&&(object.opacity??1)>0);
+ if(onScreen)return false;
+ const bounds=L.latLngBounds([]);
+ for(const object of preferred.objects)if(object.visible!==false&&(object.opacity??1)>0)for(const point of object.points)bounds.extend(point);
+ if(!bounds.isValid())return false;
+ map.fitBounds(bounds,{animate:false,maxZoom:10,padding:[36,36]});
+ return true;
+}
+function restoreCompleteProject(){if(state.settings.printPreferences){try{applyPrintTemplate(state.settings.printPreferences)}catch{}}$('print-grid').checked=state.settings.printGrid===true;const prefs=state.settings.workspacePresentation,view=state.settings.mapView;applyTheme();if(prefs){document.body.classList.toggle('collapsed',!!prefs.collapsed);$('workspace-toggle').setAttribute('aria-expanded',String(!prefs.collapsed));for(const panel of $('workspace').querySelectorAll(':scope>details[id]'))panel.open=prefs.openPanels?.includes(panel.id)||false;if(Array.isArray(prefs.openDetails)){const opened=new Set(prefs.openDetails);for(const detail of $('workspace').querySelectorAll('details'))detail.open=opened.has(workspaceDetailKey(detail))}requestAnimationFrame(()=>{$('workspace').scrollTop=prefs.scrollTop||0;map.invalidateSize()})}if(view?.center?.length===2&&view.center.every(Number.isFinite)&&Number.isFinite(view.zoom))map.setView(view.center,view.zoom,{animate:false})}
 
 // Progress represents completed stages or counted items, never a time-based invented percentage.
 const processTasks=new Map();let processSequence=0;
@@ -1376,7 +1388,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v238（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v239（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2454,7 +2466,16 @@ if(typeof document!=='undefined'&&!offlineBundle){
      snapshot();
      state=incoming;selected=null;$('editor-panel').hidden=true;
      try{
-      sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();progress?.(90);
+      sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();
+      if(recovering){
+       await new Promise(resolve=>requestAnimationFrame(resolve));
+       if(state!==incoming)throw Error('復原期間工作區已變更。');
+       map.invalidateSize({pan:false,animate:false});
+       const focused=focusRestoredLayers(incoming);
+       syncSpatialViewport();renderAxes();updateScale();
+       if(focused)toast('已移至恢復的可見圖層');
+      }
+      progress?.(90);
       if(!await save())throw Error('無法在此裝置儲存雲端工作區。');
       return recovery;
      }catch(error){
