@@ -1,13 +1,24 @@
+import {ObjectSpatialIndex} from './spatial-objects.mjs?v=191';
 const regions = [
   ['japan','日本周邊','#63b3ed'],
   ['philippines','菲律賓周邊','#78d9af'],
-  ['china','中國周邊','#d7a9eb']
+  ['china','中國周邊','#d7a9eb'],
+  ['north-east-asia','東亞與北亞其餘','','routes'],
+  ['west-asia','西亞與中亞西部','','routes'],
+  ['south-asia','南亞與印度洋北部','','routes'],
+  ['southeast-asia','東南亞其餘','','routes'],
+  ['europe','歐洲與鄰近空域','','routes'],
+  ['africa','非洲與鄰近空域','','routes'],
+  ['north-america','北美洲、中美洲與加勒比海','','routes'],
+  ['south-america','南美洲','','routes'],
+  ['atlantic','北大西洋','','routes'],
+  ['oceania-pacific','大洋洲、太平洋及其餘洋區','','routes']
 ];
 
 export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) {
   const panel=document.createElement('details');
   panel.id='regional-airways';
-  panel.innerHTML='<summary>區域民航航路與航點（歷史）</summary><div class="section-body"><p>FlightGear／Robin A. Peel，AIRAC 2013.10。地理分區為概略範圍。僅供歷史比對，勿用於現行飛航或航行規劃。</p><p><a href="https://gitlab.com/flightgear/fgdata/-/tree/next/Navaids" target="_blank" rel="noopener">來源資料</a> · <a href="regional-airways-COPYING.txt">GPL v2 或更新版本</a></p></div>';
+  panel.innerHTML='<summary>全球民航航路與區域航點（歷史）</summary><div class="section-body"><p>FlightGear／Robin A. Peel，AIRAC 2013.10。新增全球分區僅包含航路線。地理分區採航段中點，涵蓋範圍依來源。僅供歷史比對，勿用於現行飛航或航行規劃。</p><p><a href="https://gitlab.com/flightgear/fgdata/-/tree/next/Navaids" target="_blank" rel="noopener">來源資料</a> · <a href="regional-airways-COPYING.txt">GPL v2 或更新版本</a></p></div>';
   mount.after(panel);
   const section=panel.lastElementChild;
   const overlays=L.layerGroup().addTo(map);
@@ -42,6 +53,30 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
     }
     return routes;
   }
+  function updateVisibleRoutes(pack,layers,bounds){
+    if(!layers.paths)layers.paths=new Map();
+    const parts=new Map();
+    for(const {object} of pack.spatial.query({west:bounds.getWest(),east:bounds.getEast(),south:bounds.getSouth(),north:bounds.getNorth()},.2)){
+      if(!parts.has(object.name))parts.set(object.name,[]);
+      parts.get(object.name).push(object.points);
+    }
+    for(const [name,path] of layers.paths)if(!parts.has(name)){layers.routes.removeLayer(path);layers.paths.delete(name);}
+    for(const [name,segments] of parts){
+      const current=layers.paths.get(name);
+      if(!current){
+        const path=L.polyline(segments,{renderer,color:routeColor(name),weight:1.2,opacity:.76});
+        path.bindPopup(()=>detail(name,[pack.routeIndex.get(name).length+' 航段 · AIRAC 2013.10'],shown(getSettings().regionalAirways[pack.region],'routes',name),visible=>{
+          const setting=getSettings().regionalAirways[pack.region];
+          setting.nameOverrides||={};setting.nameOverrides.routes||={};setting.nameOverrides.routes[name]=visible;
+          refreshViewport();save();
+        }));
+        path.mpsSegments=segments;layers.paths.set(name,path);layers.routes.addLayer(path);
+      }else if(segments.length!==current.mpsSegments.length||segments.some((segment,index)=>segment!==current.mpsSegments[index])){
+        current.mpsSegments=segments;current.setLatLngs(segments);
+      }
+    }
+    return parts;
+  }
   function updateLayers(){
     const prefs=getSettings().regionalAirways||{};
     for(const [id,label] of regions){
@@ -50,7 +85,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       if(!active.has(id))active.set(id,{routes:L.layerGroup(),points:L.layerGroup().addTo(overlays)});
       const layers=active.get(id);
       if(options.routes&&!overlays.hasLayer(layers.routes)){
-        if(!layers.routes.getLayers().length)for(const [name,segments] of pack.routeIndex){
+        if(!pack.spatial&&!layers.routes.getLayers().length)for(const [name,segments] of pack.routeIndex){
           L.polyline(segments,{renderer,color:routeColor(name),weight:1.35,opacity:.82})
             .bindPopup(()=>detail(name,[segments.length+' 航段 · '+label+' · AIRAC 2013.10'],shown(getSettings().regionalAirways[id],'routes',name),visible=>{
               const setting=getSettings().regionalAirways[id];
@@ -77,13 +112,14 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
     for(const [id,label,color] of regions){
       const pack=loaded.get(id),layers=active.get(id),options=prefs[id]||{};
       if(!pack||!layers)continue;
-      if(options.routes)for(const [name,segments] of pack.routeIndex){
+      const routeIndex=pack.spatial&&options.routes?updateVisibleRoutes(pack,layers,bounds):pack.routeIndex;
+      if(options.routes)for(const [name,segments] of routeIndex){
         if(!shown(options,'routes',name))continue;
         for(const [a,b] of segments){
-          if(Math.abs(a[1]-b[1])>180)continue;
-          const position=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+          const lng=b[1]+360*Math.round((a[1]-b[1])/360);
+          const position=[(a[0]+b[0])/2,(a[1]+lng)/2];
           if(!bounds.contains(map.mpsNearestLatLng?.(position)||position))continue;
-          const score=(position[0]-center.lat)**2+(position[1]-center.lng)**2;
+          const score=(position[0]-center.lat)**2+((map.mpsNearestLatLng?.(position)?.lng??position[1])-center.lng)**2;
           if(!names.has(name)||score<names.get(name).score)names.set(name,{position,score});
         }
       }
@@ -131,7 +167,9 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
         loading=fetch('regional-'+id+'.json').then(response=>{
           if(!response.ok)throw Error('圖層檔案無法讀取');
           return response.json();
-        }).then(pack=>{pack.routeIndex=indexRoutes(pack);loaded.set(id,pack);return pack;}).finally(()=>loading=null);
+        }).then(pack=>{pack.routeIndex=indexRoutes(pack);
+          if(onlyRoutes){let nextId=0;const objects=[...pack.routeIndex].flatMap(([name,segments])=>segments.map(points=>({id:String(nextId++),name,points})));pack.spatial=new ObjectSpatialIndex([{id,visible:true,objects}]);}
+          loaded.set(id,pack);return pack;}).finally(()=>loading=null);
       }
       return loading;
     };
@@ -140,8 +178,8 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       prefs.regionalAirways||={};
       prefs.regionalAirways[id]||={};
       for(const [kind,check] of Object.entries(checks))prefs.regionalAirways[id][kind]=check.checked;
-      if(!checks.routes.checked&&!checks.points.checked){status.textContent='';updateLayers();return;}
-      try{const pack=await load();status.textContent=pack.routes.length+' 航段 · '+pack.points.length+' 航點（放大至第 7 級顯示）';updateLayers();}
+      if(!checks.routes.checked&&!checks.points?.checked){status.textContent='';updateLayers();return;}
+      try{const pack=await load();status.textContent=pack.routes.length+' 航段'+(onlyRoutes?'':' · '+pack.points.length+' 航點（放大至第 7 級顯示）');updateLayers();}
       catch(error){status.textContent=error.message+'，可重新勾選重試。';}
     };
     for(const [kind,text] of [['routes','航路'],['routesNames','顯示航路名稱'],['points','航點'],['pointsNames','顯示航點名稱']]){
@@ -152,7 +190,7 @@ export function mountRegionalAirways({L,map,mount,getSettings,save,formatPair}) 
       row.append(check,document.createTextNode(text));card.append(row);
     }
     section.append(card);
-    if(checks.routes.checked||checks.points.checked)void update();
+    if(checks.routes.checked||checks.points?.checked)void update();
   }
   map.on('moveend',refreshViewport);
 }

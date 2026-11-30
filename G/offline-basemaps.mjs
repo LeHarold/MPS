@@ -82,11 +82,11 @@ export async function makeOfflineBasemap(L, pack) {
   const archive=new pmtiles.PMTiles(new pmtiles.FileSource(new File([pack.blob], pack.revision+'.pmtiles')));
   const header=await archive.getHeader();
   const [west,south,east,north]=pack.bounds;
-  const bounds=[[south,west],[north,east]];
+  const bounds=[[south,west],[north,east]],noWrap=east-west<360;
   if (pack.source==='protomaps') {
     const levelDiff=1;
     const streets=protomapsL.leafletLayer({
-      url:archive,pane:'basePane',flavor:'light',lang:'zh',attribution,bounds,noWrap:true,
+      url:archive,pane:'basePane',flavor:'light',lang:'zh',attribution,bounds,noWrap,
       levelDiff,minNativeZoom:header.minZoom+levelDiff,maxDataZoom:header.maxZoom
     });
     streets.mpsPrintSource={bounds:pack.bounds,min:header.minZoom+levelDiff,max:header.maxZoom+levelDiff,async tile(z,x,y){
@@ -100,7 +100,7 @@ export async function makeOfflineBasemap(L, pack) {
   const mime={2:'image/png',3:'image/jpeg',4:'image/webp',5:'image/avif'}[header.tileType];
   const raster=L.gridLayer({
     pane:'basePane',attribution,bounds,
-    minNativeZoom:header.minZoom,maxNativeZoom:header.maxZoom,maxZoom:22,noWrap:true
+    minNativeZoom:header.minZoom,maxNativeZoom:header.maxZoom,maxZoom:22,noWrap
   });
   raster.createTile=function(coords,done){
     const image=document.createElement('img');

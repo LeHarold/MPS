@@ -1,12 +1,12 @@
-import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=242';
-import {mountRegionalAirways} from './regional-airways.mjs?v=242';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=242';
+import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=243';
+import {mountRegionalAirways} from './regional-airways.mjs?v=243';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=243';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
 import { createNavigationRuler, navigationReadout } from './navigation-ruler.mjs?v=191';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=242';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=243';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -14,14 +14,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=242';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=243';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=242';
+import {printRaster} from './print-raster.mjs?v=243';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=242';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=243';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -35,7 +35,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=242';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=243';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -1395,7 +1395,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v242（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v243（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2283,7 +2283,7 @@ if(typeof document!=='undefined'){
    name.textContent=pack.name;
    const details=document.createElement('p');
    const [west,south,east,north]=pack.bounds;
-   details.textContent='範圍 '+south+'° 至 '+north+'° 緯度，'+west+'° 至 '+east+'° 經度 · '+(pack.imageryYears||((pack.source==='sentinel2'?'影像拍攝日期 ':'資料日期 ')+pack.date))+' · '+(pack.bytes/1e6).toFixed(1)+' MB';
+   details.textContent=(pack.coverage||'範圍 '+south+'° 至 '+north+'° 緯度，'+west+'° 至 '+east+'° 經度')+' · '+(pack.imageryYears||((pack.source==='sentinel2'?'影像拍攝日期 ':'資料日期 ')+pack.date))+' · '+(pack.bytes/1e6).toFixed(1)+' MB'+(pack.resolution?' · '+pack.resolution:'');
    const download=document.createElement('button');
    download.type='button';download.textContent='下載並使用';
    const remove=document.createElement('button');
@@ -2296,7 +2296,7 @@ if(typeof document!=='undefined'){
    const applyPack=(selectedPack=pack)=>{
      const [w,s,e,n]=selectedPack.bounds;
      state.settings.basemap=pack.source;select.value=pack.source;save();
-     map.fitBounds([[s,w],[n,e]]);
+     map.fitBounds(selectedPack.bounds[0]===-180&&selectedPack.bounds[2]===180?[[s,23],[n,191]]:[[s,w],[n,e]]);
      setBasemap();
    };
    let installed=false;
@@ -2306,10 +2306,10 @@ if(typeof document!=='undefined'){
      localPack=current;
      installed=current?.url===pack.url&&current.date===pack.date&&current.bytes===pack.bytes;
      download.textContent=installed?'使用已下載底圖':'下載並使用';
-     remove.hidden=!current||(parent!==catalog&&!installed);
+     remove.hidden=!current||!installed;
      currentInfo.textContent=current?'已安裝 '+current.name+' · '+(current.imageryYears||current.date)+' · '+(current.bytes/1e6).toFixed(1)+' MB':'此裝置尚未安裝';
      useCurrent.hidden=!current||installed||parent!==catalog;
-     if(current&&!installed)download.textContent='更新圖包';
+     if(current&&!installed)download.textContent='更換為此圖包';
      if(current)remove.textContent='移除已安裝圖包';
    });
    refreshPackCards(pack.source).catch(()=>{});
@@ -2333,6 +2333,7 @@ if(typeof document!=='undefined'){
      if(busySources.has(pack.source))return;
      if(installed&&offlineBasemapLayers.has(pack.source)){applyPack();status.textContent='正在使用本機圖包';return;}
      if(!navigator.onLine){status.textContent='請先連線再下載。';return;}
+     if(localPack&&!installed&&!confirm('下載完成後，會以「'+pack.name+'」更換同類型的已安裝圖包。繼續？'))return;
      busySources.add(pack.source);
      download.disabled=true;
      try{
@@ -2357,6 +2358,9 @@ if(typeof document!=='undefined'){
      finally{busySources.delete(pack.source);download.disabled=false;}
    };
  }
+ const asia={bounds:[-180,-15,180,82],coverage:'全亞洲概覽 · 西亞至白令海，涵蓋東南亞群島',};
+ showPack({...asia,source:'protomaps',name:'全亞洲離線街道圖 · Protomaps',resolution:'概覽，圖源最高 z6',date:'2026-11-29',bytes:19429837,url:new URL('packs/asia-streets.pmtiles',location.href).href},catalog);
+ showPack({...asia,source:'sentinel2',name:'全亞洲離線衛星圖 · Sentinel-2',resolution:'概覽，圖源最高 z4',date:'2016-01-01',imageryYears:'2016–2017 合成影像',bytes:891023,url:new URL('packs/asia-sentinel.pmtiles',location.href).href},catalog);
  const streets={source:'protomaps',name:'台灣本島與福建省街道圖 · Protomaps',bounds:[115.75,21.8,122.2,28.5],date:'2026-11-23',bytes:16307978,url:new URL('packs/taiwan-fujian-streets.pmtiles',location.href).href};
  showPack(streets,catalog);
  showPack({source:'sentinel2',name:'台灣本島與福建省衛星圖 · Sentinel-2',bounds:streets.bounds,date:'2016-01-01',imageryYears:'2016–2017 合成影像',bytes:5278557,url:new URL('packs/taiwan-fujian-sentinel.pmtiles',location.href).href},catalog);
