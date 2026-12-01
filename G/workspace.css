@@ -465,3 +465,26 @@ html,body{overscroll-behavior:none}
 @media(hover:none),(pointer:coarse){
  dialog input:not([type=checkbox],[type=radio],[type=color],[type=file]),dialog select,dialog textarea,.scratchpad-panel :is(select,textarea,input:not([type=checkbox])){font-size:16px!important}
 }
+#global-search-dialog[open]{max-height:calc(var(--mps-viewport-height,100dvh) - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
+@media(max-height:500px){
+ #global-search-dialog[open]{inset-block-start:max(8px,env(safe-area-inset-top,0px))!important;margin-block:0}
+}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ header>#workspace-toggle{flex:0 0 44px;min-width:44px;min-height:44px}
+ .layout-order-dialog button,#print-dialog select,.layout-order-dialog select{white-space:nowrap;flex-shrink:0}
+ .dms-input-row input::-webkit-inner-spin-button,.dms-input-row input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+ .dms-input-row input{appearance:textfield;min-width:0}
+ .leaflet-marker-icon.vertex::after{content:"";position:absolute;inset:-12px}
+}
+.dms-input-row input[aria-invalid=true]{outline:2px solid #de6766;outline-offset:-2px}
+#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#map :is(input,select,textarea){-webkit-user-select:auto;user-select:auto}
+.map-wrap .bottom{padding-bottom:max(3px,env(safe-area-inset-bottom,0px))}
+#toast{z-index:1120;top:auto;bottom:calc(var(--map-footer-height,0px) + max(36px,env(safe-area-inset-bottom,0px)));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(85vw,360px);pointer-events:none}
+.process-progress{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.plotting-map #map .leaflet-interactive,.plotting-map #map .leaflet-marker-icon,.plotting-map .instrument *,.plotting-map #compass-end,.plotting-map .navigation-ruler *{pointer-events:none!important}
+.center-plot-cross{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:800;pointer-events:none;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000;font-size:30px}
+.center-plot-controls,.civil-gps-readout{position:absolute;right:8px;bottom:calc(var(--map-footer-height,0px) + 38px);z-index:880;background:var(--panel);color:var(--text);max-width:calc(100% - 16px);padding:5px;border-radius:4px}
+.center-plot-controls button{min-height:44px}
+.civil-gps-readout{top:28px;bottom:auto;pointer-events:none}
+.mobile-profile{width:min(620px,100%);height:auto}

@@ -245,7 +245,7 @@ export function createNavigationRuler({ map, getReference, formatDistance, onVis
   map.on('move zoom resize', render);
   render();
   return {
-    get visible() { return !!points; }, render,
+    get visible() { return !!points; }, getPoints(){return points?.map(p=>[p.lat,p.lng,0])||[];}, render,
     showDefault() { const s = map.getSize();locks.fill(null);released.fill(null);show([toGeo([s.x*.25,s.y*.5]),toGeo([s.x*.75,s.y*.5])]); },
     hide() { cancel(); locks.fill(null);released.fill(null);show(null); }
   };
