@@ -1,4 +1,4 @@
-import {adjacentPairs} from './map-inputs.mjs?v=254';
+import {adjacentPairs} from './map-inputs.mjs?v=255';
 import {distance,factor} from './workspace-model.mjs?v=191';
 export function createWaypointPicker({map,group,getSettings,formatPair,onChange,onCopy,onPick,onDistance,onLocate,onReveal,isLocated,onPopup}){
  const $=id=>document.getElementById(id);let points=[],note='';

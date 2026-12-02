@@ -495,3 +495,7 @@ html,body{overscroll-behavior:none}
 .shortcut-settings-list .row{display:grid;grid-template-columns:minmax(98px,1fr) minmax(86px,auto) auto;gap:5px;margin:5px 0}
 .shortcut-settings-list .row button{white-space:normal}
 @media(any-hover:hover){.toolbar .icon-button:hover{cursor:pointer}}
+
+.mouse-mode .toolbar .icon-button,.mouse-mode #workspace-toggle,.mouse-mode #unit-status{cursor:pointer}
+.mouse-mode .toolbar .icon-button:hover,.mouse-mode #unit-status:hover{outline:1px solid var(--mint);outline-offset:-2px}
+.mouse-mode #workspace :is(input,textarea){-webkit-user-select:text;user-select:text}
