@@ -131,19 +131,11 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   unit.value=choices[(choices.indexOf(unit.value)+1)%choices.length];
   unit.onchange();
  };
- const help=document.createElement('dialog');
+ const help=document.createElement('dialog');help.id='keyboard-guide';
  help.innerHTML='<form method="dialog"><button aria-label="關閉說明">關閉</button></form><h2>快捷鍵與操作說明</h2><dl><dt>?</dt><dd>開啟此說明</dd><dt>/</dt><dd>統一搜尋</dd><dt>Esc</dt><dd>取消目前工具</dd><dt>Enter</dt><dd>完成繪圖或多段測距</dd><dt>Ctrl／⌘ + Z</dt><dd>復原</dd><dt>Ctrl／⌘ + Shift + Z</dt><dd>重做</dd><dt>+／−</dt><dd>縮放地圖</dd></dl>';
  document.body.append(help);
  tool('review-help','快捷鍵與操作說明（?）','help',()=>help.showModal());
  tool('review-journey','航線規劃／多段測距','journey',startJourney);
- document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||event.target.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open]'))return;
-  if(event.key==='?'){event.preventDefault();help.showModal();}
-  if(event.key==='/'){event.preventDefault();byId('global-search-button')?.click();}
-  if((event.key==='+'||event.key==='-')&&!map.getContainer().contains(event.target)){
-   event.preventDefault();map.setZoom(map.getZoom()+(event.key==='+'?1:-1),{animate:false});
-  }
- });
  const files=byId('files-panel').querySelector('.section-body'),field=document.createElement('fieldset');
  field.innerHTML='<legend>交換圖層</legend><label>格式 <select aria-label="圖層格式"><option>KML</option><option>GPX</option><option>GeoJSON</option></select></label><div class="row"><button type="button">匯入</button><button type="button">匯出目前圖層</button></div><input type="file" hidden><p>GPX 匯出時，區域會轉為封閉軌跡。</p>';
  files.append(field);

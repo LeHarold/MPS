@@ -3,7 +3,7 @@ export function installToolbarHints(document){
  tip.className='toolbar-hover-hint';tip.setAttribute('role','tooltip');tip.hidden=true;
  document.body.append(tip);
  let current,timer;
- const selector='.toolbar button.icon-button,#workspace-toggle,#unit-status';
+ const selector='#workspace-toggle,#unit-status,.toolbar .icon-button';
  function clear(){clearTimeout(timer);current=null;tip.hidden=true;}
  function show(event){
   const button=event.target.closest?.(selector);
