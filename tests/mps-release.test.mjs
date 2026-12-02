@@ -297,3 +297,34 @@ test('mobile mouse entry starts dwell without movement and object jitter retains
  context.queueMapHover({type:'pointermove',pointerType:'touch',buttons:1,clientX:30,clientY:20,target});
  assert.equal(cleared,2);
 });
+
+test('external mouse motion recovers from stale touch gestures and stuck map drag state', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
+ let now=2000,cursorUpdates=0,heightUpdates=0,timers=0,finishedDrag=0;
+ const draggable={_moving:true,finishDrag(){this._moving=false;finishedDrag++;}};
+ const context=vm.createContext({
+  performance:{now:()=>now},pointerInspection:false,state:{settings:{externalMouseCompatibility:true}},
+  connectedTouches:new Set([7]),lastTouchAt:1000,lastMousePointerAt:-Infinity,tool:'pan',
+  document:{body:{classList:{add(){}}}},mouseStatus:{},
+  map:{mouseEventToLatLng:()=>({lat:24.5,lng:121.2}),dragging:{_draggable:draggable}},
+  scheduleCursorMotion(){cursorUpdates++;},scheduleCursorHeight(){heightUpdates++;},
+  hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){},
+  setTimeout(){return ++timers;},revealMapHover(){}
+ });
+ vm.runInContext(source.slice(start,end),context);
+ const target={closest:()=>null};
+ // Active recent touch (<500ms) still suppresses mouse hover.
+ now=1300;
+ context.queueMapHover({type:'pointermove',pointerType:'mouse',buttons:0,pressure:0,clientX:40,clientY:50,target});
+ assert.equal(cursorUpdates,0);
+ assert.equal(context.connectedTouches.size,1);
+ // Once the interrupted app-switch touch is stale, unclicked mouse motion heals both states.
+ now=1600;
+ context.queueMapHover({type:'pointermove',pointerType:'mouse',buttons:0,pressure:0,clientX:40,clientY:50,target});
+ assert.equal(context.connectedTouches.size,0);
+ assert.equal(finishedDrag,1);
+ assert.equal(cursorUpdates,1);
+ assert.equal(heightUpdates,1);
+ assert.equal(timers,1);
+});
