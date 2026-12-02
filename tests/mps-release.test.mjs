@@ -393,31 +393,18 @@ test('both workspace entries receive hover before later gesture handlers across 
  }
 });
 
-test('external mouse mode blocks map touch sequences and preserves mouse, controls and mode changes', () => {
+test('mouse input leaves map touch sequences available to gesture handlers', () => {
+ const window=new EventTarget();
  const bootstrap=fs.readFileSync(new URL('../G/mouse-input.js',import.meta.url),'utf8');
- const listeners=new Map();
- const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);}};
  vm.runInNewContext(bootstrap,{window});
- let enabled=true;
- window.setMapTouchPreference(()=>enabled);
- function send(type,inside=true,pointerType='touch'){
-  const target={closest:()=>inside?target:null};
-  const event={type,target,pointerType,pointerId:4,changedTouches:[{target,identifier:7}],cancelable:true,
-   preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}};
-  for(const fn of listeners.get(type)||[]){fn(event);if(event.stopped)break;}
-  return !!event.prevented;
+ window.connectMapMouseInput(()=>{});
+ const types=['pointerdown','touchstart','pointermove','touchmove','pointerup','touchend'];
+ const received=[];
+ for(const type of types){
+  window.addEventListener(type,()=>received.push(type));
+  const event=new Event(type,{cancelable:true});
+  Object.defineProperty(event,'pointerType',{value:'touch'});
+  assert.equal(window.dispatchEvent(event),true);
  }
- for(const sequence of [['pointerdown','pointermove','pointerup'],['touchstart','touchmove','touchend']]){
-  enabled=true;
-  assert.equal(send(sequence[0]),true);
-  enabled=false;
-  assert.equal(send(sequence[1]),true);
-  assert.equal(send(sequence[2]),true);
-  assert.equal(send(sequence[0]),false);
-  enabled=true;
-  assert.equal(send(sequence[2]),false);
-  assert.equal(send(sequence[0],false),false);
-  assert.equal(send(sequence[2],false),false);
- }
- for(const type of ['pointerdown','pointermove','pointerup','mousemove','wheel'])assert.equal(send(type,true,'mouse'),false);
+ assert.deepEqual(received,types);
 });

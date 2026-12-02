@@ -1,47 +1,6 @@
 // Register before Leaflet and the workspace install their gesture listeners.
 (() => {
   let receiver;
-  let pauseMapTouch = () => false;
-  window.setMapTouchPreference = read => { pauseMapTouch = read; };
-  const blockedPointers = new Set();
-  const blockedTouches = new Set();
-  const inMap = target => !!target?.closest?.('.map-wrap');
-  function suppress(event) {
-    if (event.cancelable) event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-  function filterPointer(event) {
-    if (event.pointerType !== 'touch') return;
-    if (event.type === 'pointerdown') {
-      blockedPointers.delete(event.pointerId);
-      if (pauseMapTouch() && inMap(event.target)) blockedPointers.add(event.pointerId);
-    }
-    if (!blockedPointers.has(event.pointerId)) return;
-    if (event.type === 'pointerup' || event.type === 'pointercancel') blockedPointers.delete(event.pointerId);
-    suppress(event);
-  }
-  function filterTouch(event) {
-    let blocked = false;
-    for (const touch of event.changedTouches) {
-      if (event.type === 'touchstart') {
-        blockedTouches.delete(touch.identifier);
-        if (pauseMapTouch() && inMap(touch.target)) blockedTouches.add(touch.identifier);
-      }
-      if (blockedTouches.has(touch.identifier)) {
-        blocked = true;
-        if (event.type === 'touchend' || event.type === 'touchcancel') blockedTouches.delete(touch.identifier);
-      }
-    }
-    if (blocked) suppress(event);
-  }
-  for (const type of ['pointerdown','pointermove','pointerup','pointercancel']) {
-    window.addEventListener(type, filterPointer, {capture:true, passive:false});
-  }
-  for (const type of ['touchstart','touchmove','touchend','touchcancel']) {
-    window.addEventListener(type, filterTouch, {capture:true, passive:false});
-  }
-  window.addEventListener('pagehide', () => {blockedPointers.clear(); blockedTouches.clear();});
-
   const diagnostic = window.location && new URLSearchParams(window.location.search).has('mouseTrace');
   let observe;
   if (diagnostic) {
@@ -50,7 +9,7 @@
       pending=false;
       if(!display)return;
       const focus=document.hasFocus()?'頁面有焦點':'頁面無焦點';
-      display.textContent=['輸入診斷 v263', receiver?'工作區已連接':'等待工作區', focus,
+      display.textContent=['輸入診斷 v264', receiver?'工作區已連接':'等待工作區', focus,
         '視窗指標 '+pointer+'／滑鼠 '+mouse+'／地圖內 '+mapMoves,
         '最後移動 '+lastType,firstError].filter(Boolean).join(' ｜ ');
     }
