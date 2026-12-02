@@ -499,3 +499,10 @@ html,body{overscroll-behavior:none}
 .mouse-mode .toolbar .icon-button,.mouse-mode #workspace-toggle,.mouse-mode #unit-status{cursor:pointer}
 .mouse-mode .toolbar .icon-button:hover,.mouse-mode #unit-status:hover{outline:1px solid var(--mint);outline-offset:-2px}
 .mouse-mode #workspace :is(input,textarea){-webkit-user-select:text;user-select:text}
+
+.mouse-mode #map.leaflet-grab:not(.plotting-map #map),
+#map.map-pointer-inspection{cursor:default!important}
+.mouse-mode .leaflet-dragging #map.leaflet-grab,
+body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
+.map-inspection-exit{position:absolute;right:8px;top:calc(54px + env(safe-area-inset-top,0px));z-index:1060}
+.map-inspection-exit[hidden]{display:none}
