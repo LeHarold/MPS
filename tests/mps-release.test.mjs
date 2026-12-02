@@ -328,3 +328,26 @@ test('external mouse motion recovers from stale touch gestures and stuck map dra
  assert.equal(heightUpdates,1);
  assert.equal(timers,1);
 });
+
+test('fresh page accepts legacy hover while touch-generated entry just after a tap stays suppressed', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
+ let updates=0,delay;
+ const context=vm.createContext({
+  performance:{now:()=>100},pointerInspection:false,state:{settings:{}},connectedTouches:new Set(),
+  lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},
+  map:{mouseEventToLatLng:()=>({lat:0,lng:0})},scheduleCursorMotion(){updates++;},scheduleCursorHeight(){},
+  mouseStatus:{},hoverTimer:0,hoverStart:null,hoverLayer:null,hoverEvent:null,
+  hideMapHover(){},setTimeout(fn,ms){delay=ms;return 1;},revealMapHover(){}
+ });
+ vm.runInContext(source.slice(start,end),context);
+ const event={type:'mouseover',clientX:20,clientY:40,target:{closest:()=>null},buttons:0,sourceCapabilities:{firesTouchEvents:true}};
+ context.queueMapHover(event);
+ assert.equal(updates,1);
+ assert.equal(delay,1000);
+ context.lastTouchAt=90;
+ context.queueMapHover(event);
+ assert.equal(updates,1);
+ context.queueMapHover({...event,type:'mousemove',sourceCapabilities:{firesTouchEvents:false}});
+ assert.equal(updates,2);
+});

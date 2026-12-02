@@ -1544,7 +1544,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v259（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v260（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2272,7 +2272,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v259');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v260');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3554,17 +3554,17 @@ const pointerProbe=document.createElement('button'),pointerReport=document.creat
 pointerProbe.type='button';pointerProbe.textContent='測試滑鼠事件';
 pointerReport.className='mouse-event-report';pointerReport.hidden=true;
 hoverHost.parentElement.append(pointerReport);
-const pointerCounts={raw:0,move:0,win:0,mouse:0,click:0,detail:'無',state:'等待'};
+const pointerCounts={raw:0,move:0,win:0,mouse:0,over:0,click:0,detail:'無',state:'等待'};
 pointerProbe.onclick=()=>{
  pointerReport.hidden=!pointerReport.hidden;
  if(pointerReport.hidden)return;
- for(const key of ['raw','move','win','mouse','click'])pointerCounts[key]=0;
+ for(const key of ['raw','move','win','mouse','over','click'])pointerCounts[key]=0;
  pointerCounts.detail='無';pointerCounts.state='等待';
  collapseWorkspace(true);paintPointerReport();
 };
 const paintPointerReport=frameTask(()=>{
  if(pointerReport.hidden)return;
- pointerReport.textContent='v259｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ pointerReport.textContent='v260｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 });
 function recordHoverDiag(event,state){
  if(pointerReport.hidden)return;
@@ -3642,7 +3642,7 @@ function attachHoverLayer(layer){
  if(hoverLayers.has(layer)||!(layer instanceof L.Path||layer instanceof L.Marker))return;
  hoverLayers.add(layer);
  layer.on('mouseover',event=>{
-  if(event.originalEvent?.sourceCapabilities?.firesTouchEvents)return;
+  if(event.originalEvent?.sourceCapabilities?.firesTouchEvents&&(connectedTouches.size||performance.now()-lastTouchAt<750))return;
   hoverLayer=layer;
   if(event.originalEvent&&!hoverTimer&&hoverCard.hidden)queueMapHover(event.originalEvent);
  });
@@ -3720,7 +3720,10 @@ function queueMapHover(event){
  const passivePointer=!legacy&&!connectedTouches.size&&(!event.pressure||manual)&&
   (manual||event.pointerType==='pen'||event.pointerType==='');
  if(legacy&&now-lastMousePointerAt<40&&hoverTimer)return;
- const mouse=pointerMouse||passivePointer||legacy&&(!event.sourceCapabilities?.firesTouchEvents||manual)&&now-lastTouchAt>=750;
+ // Distinguish an actual recent touch from a compatibility event on a touch-capable device.
+ const recentTouch=now-lastTouchAt<750;
+ const legacyMouse=legacy&&(!recentTouch||event.sourceCapabilities?.firesTouchEvents===false);
+ const mouse=pointerMouse||passivePointer||legacyMouse;
  if(!mouse||event.buttons||connectedTouches.size){
   if(typeof recordHoverDiag==='function')recordHoverDiag(event,!mouse?'略過型別':event.buttons?'按鍵中':'觸控中');
   hideMapHover();return;
@@ -3751,7 +3754,7 @@ function queueMapHover(event){
 for(const name of ['pointerrawupdate','pointermove','pointerover','mousemove','mouseover']){
  hoverHost.addEventListener(name,queueMapHover,{capture:true,passive:true});
 }
-for(const [name,key] of [['pointerrawupdate','raw'],['pointermove','move'],['mousemove','mouse'],['click','click']]){
+for(const [name,key] of [['pointerrawupdate','raw'],['pointermove','move'],['mousemove','mouse'],['mouseover','over'],['click','click']]){
  hoverHost.addEventListener(name,()=>{
   if(!pointerReport.hidden){pointerCounts[key]++;paintPointerReport();}
  },{capture:true,passive:true});
