@@ -351,3 +351,29 @@ test('fresh page accepts legacy hover while touch-generated entry just after a t
  context.queueMapHover({...event,type:'mousemove',sourceCapabilities:{firesTouchEvents:false}});
  assert.equal(updates,2);
 });
+
+test('reload comparison retains only enabled probe counts for the current tab', () => {
+ const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
+ const code=source.slice(source.indexOf('const probeKey='),source.indexOf('pointerProbe.onclick='));
+ const storage=new Map();
+ function open(type){
+  const report={hidden:true},events={};
+  const context=vm.createContext({
+   pointerReport:report,pointerCounts:{win:2,move:2,mouse:3},
+   window:{addEventListener:(name,fn)=>events[name]=fn},document:{addEventListener(){}},
+   performance:{getEntriesByType:()=>[{type}]},
+   sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}
+  });
+  vm.runInContext(code,context);
+  return {report,events};
+ }
+ const first=open('navigate');
+ first.report.hidden=false;
+ first.events.pagehide();
+ const second=open('reload');
+ assert.equal(second.report.hidden,false);
+ assert.equal(open('navigate').report.hidden,true);
+ second.report.hidden=true;
+ second.events.pagehide();
+ assert.equal(open('reload').report.hidden,true);
+});

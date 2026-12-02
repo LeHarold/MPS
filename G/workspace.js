@@ -1544,7 +1544,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v260（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v261（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2272,7 +2272,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v260');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v261');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3555,17 +3555,36 @@ pointerProbe.type='button';pointerProbe.textContent='測試滑鼠事件';
 pointerReport.className='mouse-event-report';pointerReport.hidden=true;
 hoverHost.parentElement.append(pointerReport);
 const pointerCounts={raw:0,move:0,win:0,mouse:0,over:0,click:0,detail:'無',state:'等待'};
+const probeKey='mps-g-mouse-probe';
+const reloaded=performance.getEntriesByType('navigation')[0]?.type==='reload';
+let previousProbe='';
+if(reloaded){
+ try{previousProbe=sessionStorage.getItem(probeKey)||'';}catch{}
+ if(previousProbe)pointerReport.hidden=false;
+}
+function rememberMouseProbe(){
+ try{
+  if(pointerReport.hidden)sessionStorage.removeItem(probeKey);
+  else sessionStorage.setItem(probeKey,'視窗移動 '+pointerCounts.win+'、地圖移動 '+pointerCounts.move+'、滑鼠移動 '+pointerCounts.mouse);
+ }catch{}
+}
+window.addEventListener('pagehide',rememberMouseProbe);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rememberMouseProbe();});
 pointerProbe.onclick=()=>{
  pointerReport.hidden=!pointerReport.hidden;
- if(pointerReport.hidden)return;
+ if(pointerReport.hidden){previousProbe='';rememberMouseProbe();return;}
  for(const key of ['raw','move','win','mouse','over','click'])pointerCounts[key]=0;
  pointerCounts.detail='無';pointerCounts.state='等待';
  collapseWorkspace(true);paintPointerReport();
 };
 const paintPointerReport=frameTask(()=>{
  if(pointerReport.hidden)return;
- pointerReport.textContent='v260｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ pointerReport.textContent=(previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v261｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 });
+if(!pointerReport.hidden)paintPointerReport();
+const reopenMap=document.createElement('a');
+reopenMap.href=location.href;reopenMap.target='_blank';reopenMap.rel='noopener';
+reopenMap.textContent='在新分頁開啟地圖';
 function recordHoverDiag(event,state){
  if(pointerReport.hidden)return;
  pointerCounts.detail=(event.pointerType||event.type)+'/b'+(event.buttons??0)+'/t'+connectedTouches.size;
@@ -3575,7 +3594,7 @@ function recordHoverDiag(event,state){
 const inspectPointer=document.createElement('button');
 inspectPointer.type='button';inspectPointer.textContent='鎖定平移並查看物件';
 inspectPointer.setAttribute('aria-pressed','false');
-$('settings-panel').querySelector('.section-body').append(mousePreference,inspectPointer,pointerProbe,mouseStatus);
+$('settings-panel').querySelector('.section-body').append(mousePreference,inspectPointer,pointerProbe,reopenMap,mouseStatus);
 let pointerInspection=false;
 const forceMouse=mousePreference.querySelector('input');
 refreshExternalMouse=()=>{forceMouse.checked=state.settings.externalMouseCompatibility===true;document.body.classList.toggle('mouse-mode',forceMouse.checked);};
@@ -3618,7 +3637,7 @@ window.addEventListener('pointerdown',event=>{
 },{capture:true,passive:true});
 window.addEventListener('pointermove',event=>{
  if(connectedTouches.has(event.pointerId))lastTouchAt=performance.now();
- if(!pointerReport.hidden){pointerCounts.win++;paintPointerReport();}
+ if(!pointerReport.hidden&&!event.buttons&&event.pointerType!=='touch'){pointerCounts.win++;paintPointerReport();}
 },{capture:true,passive:true});
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
  window.addEventListener(name,event=>{
@@ -3752,7 +3771,9 @@ function queueMapHover(event){
  hoverTimer=setTimeout(revealMapHover,1000);
 }
 for(const name of ['pointerrawupdate','pointermove','pointerover','mousemove','mouseover']){
- hoverHost.addEventListener(name,queueMapHover,{capture:true,passive:true});
+ window.addEventListener(name,event=>{
+  if(event.target instanceof Node&&hoverHost.contains(event.target))queueMapHover(event);
+ },{capture:true,passive:true});
 }
 for(const [name,key] of [['pointerrawupdate','raw'],['pointermove','move'],['mousemove','mouse'],['mouseover','over'],['click','click']]){
  hoverHost.addEventListener(name,()=>{
