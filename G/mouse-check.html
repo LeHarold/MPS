@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPS 滑鼠對照測試</title>
+<style>
+:root {color-scheme:light dark;font:18px/1.5 system-ui,sans-serif}
+main {max-width:34rem;margin:auto;padding:1rem}
+section {display:flex;gap:.5rem}
+section div {flex:1;text-align:center;border:2px solid;padding:2rem 0}
+section div:hover {background:#075f53;color:white}
+output {display:block;font-variant-numeric:tabular-nums}
+</style>
+<main>
+<h1>滑鼠對照測試</h1>
+<p>不按鍵，在 A、B 之間來回移動，確認底色是否跟著切換。用 Chrome 選單重新整理，再做一次。</p>
+<section><div>A</div><div>B</div></section>
+<p id="previous"></p>
+<output id="current">本次正在準備</output>
+</main>
+<script>
+const previous=document.getElementById('previous');
+const current=document.getElementById('current');
+const key='mps-g-mouse-control-v1';
+const reload=performance.getEntriesByType('navigation')[0]?.type==='reload';
+try {
+ const saved=sessionStorage.getItem(key);
+ if(reload&&saved)previous.textContent='刷新前　'+saved;
+} catch {}
+const counts={pointer:0,mouse:0,click:0};
+const summary=()=> '指標移動 '+counts.pointer+'　滑鼠移動 '+counts.mouse+'　點擊 '+counts.click;
+let queued=false;
+function paint(){
+ queued=false;
+ current.textContent=(reload?'刷新後':'首次開啟')+'　'+summary();
+}
+function update(keyName){
+ counts[keyName]++;
+ if(!queued){queued=true;requestAnimationFrame(paint);}
+}
+window.addEventListener('pointermove',event=>{
+ if(event.pointerType==='mouse'&&!event.buttons)update('pointer');
+},true);
+window.addEventListener('mousemove',event=>{
+ if(!event.buttons)update('mouse');
+},true);
+window.addEventListener('click',()=>update('click'),true);
+function save(){try{sessionStorage.setItem(key,summary());}catch{}}
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+paint();
+</script>
+</html>
