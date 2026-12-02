@@ -506,3 +506,5 @@ html,body{overscroll-behavior:none}
 body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
 .map-inspection-exit{position:absolute;right:8px;top:calc(54px + env(safe-area-inset-top,0px));z-index:1060}
 .map-inspection-exit[hidden]{display:none}
+.mouse-event-report{position:absolute;z-index:1100;bottom:calc(var(--map-footer-height,0px) + 44px);left:10px;max-width:calc(100% - 20px);pointer-events:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px}
+.mouse-event-report[hidden]{display:none}

@@ -1,14 +1,14 @@
-import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=257';
-import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=257';
-import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=257';
-import {mountRegionalAirways} from './regional-airways.mjs?v=257';
-import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=257';
+import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=258';
+import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=258';
+import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=258';
+import {mountRegionalAirways} from './regional-airways.mjs?v=258';
+import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=258';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
-import { createNavigationRuler, navigationReadout, nearestRulerSnap } from './navigation-ruler.mjs?v=257';
+import { createNavigationRuler, navigationReadout, nearestRulerSnap } from './navigation-ruler.mjs?v=258';
 import { placeNearbyWaypoints, viewportPaintDue } from './compact-waypoints.mjs?v=191';
 import { coordinateRows, coordinateWorkbook } from './coordinate-excel.mjs?v=191';
 import { LINE_STYLES, lineStyleOptions, installDoubleLines } from './line-appearance.mjs?v=191';
-import {openWorkspaceStorage} from './workspace-storage.mjs?v=257';
+import {openWorkspaceStorage} from './workspace-storage.mjs?v=258';
 import {labelDisplaySize,frameTask,memoAreaOffset} from './display-performance.mjs?v=191';
 import {areaSouthwest,limitAreaOffset,areaInteriorOffset} from './area-labels.mjs?v=191';
 import {stableLabelOffset,rememberLabelOffset,validAreaPlacement} from './label-stability.mjs?v=191';
@@ -16,14 +16,14 @@ import {buildTimeline,seekTimeline,formatActionTime} from './history-timeline.mj
 import {pdfTimeName,translatePixels,pointAlongScreenPath,horizontalTurn,rotatePixels,usableMapSize} from './movement.mjs?v=191';
 import {applyLabelRotation,preserveLabelCenter,rotatedLabelEdge,labelBorderSize} from './label-rotation.mjs?v=191';
 import {nearestPoint,attachPoint,releasePoint} from './point-snap.mjs?v=191';
-import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=257';
+import {decodeTerrainBlob,bindTouchCursor,setupIOSStorage} from './ios-pwa.mjs?v=258';
 import {actionDescription} from './action-history.mjs?v=191';
-import {printRaster} from './print-raster.mjs?v=257';
+import {printRaster} from './print-raster.mjs?v=258';
 import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs,validatePointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=257';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=258';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
@@ -37,7 +37,7 @@ const canPackageWebsite=()=>!offlineBundle;
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
 import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=191';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
-import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=257';
+import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=258';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
 const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
@@ -48,12 +48,12 @@ const workspaceStorage = await openWorkspaceStorage(error => {
 if(offlineBundle&&!workspaceStorage.getItem('map-workspace-project-v2')){
   try{workspaceStorage.setItem('map-workspace-project-v2',JSON.stringify(window.MPS_BUNDLE.state));}catch{}
 }
-import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=257';
+import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=258';
 import {positionFromAnchor,resizeFromAnchor,positionFromRulerEnd,resizeFromRulerEnd,rulerContact,labelLayout,cursorVisibility,snapRulerToPoint} from './instrument-lock.mjs?v=191';
 import {sampleGrid,openElevationStore,terrainCoordinate,sampleTerrainTile} from './elevation-store.mjs?v=191';
 import {parseCoordinate} from './coordinates.mjs';
-import {createWaypointPicker} from './waypoint-picker.mjs?v=257';
-import {synchronizeCoordinateColors,setPointColor,resolveObjectColor,resolvePointColor,distance,dms as originalDms,factor,rad,snapRulerEndpoints,parseVertices,boundingRectangle,pointOnInstrument,gestureAngle,angleDelta,niceInterval,validateRange,duplicateLayer,validateProject} from './workspace-model.mjs?v=257';
+import {createWaypointPicker} from './waypoint-picker.mjs?v=258';
+import {synchronizeCoordinateColors,setPointColor,resolveObjectColor,resolvePointColor,distance,dms as originalDms,factor,rad,snapRulerEndpoints,parseVertices,boundingRectangle,pointOnInstrument,gestureAngle,angleDelta,niceInterval,validateRange,duplicateLayer,validateProject} from './workspace-model.mjs?v=258';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),clone=x=>structuredClone(x),STORE='map-workspace-project-v2';
 const terrainHeightCache=new Map(),terrainHeightJobs=new Map(),terrainHeightBindings=new Set();let terrainHeightQueue=[],terrainHeightActive=0,terrainScanTimer;
 const defaultLayer={id:uid(),name:'標繪圖層 1',visible:true,objects:[]};
@@ -307,7 +307,7 @@ function lockOrigin(name,point){state.instruments[name].lock={point:[point[0],po
 function snapOrigin(name){if(state.settings.rulerSnap===false)return false;const origin=originPixel(name);const nearest=visibleSnapPoints().map(p=>{const q=map.latLngToContainerPoint(p.position);return{...p,pixel:[q.x,q.y],d:Math.hypot(q.x-origin[0],q.y-origin[1])}}).filter(p=>p.d<24).sort((a,b)=>a.d-b.d)[0];if(!nearest)return false;lockOrigin(name,nearest.position);toast('0 點已吸附並鎖定 '+nearest.name+'；點擊 0 解鎖');return true}
 function rulerContacts(){const s=state.instruments.ruler;if(!s.visible||state.settings.rulerSnap===false)return[];const a=originPixel('ruler'),b=endPixel('ruler'),start=map.containerPointToLatLng(a),seen=new Set();return visibleSnapPoints().map(p=>{const q=map.latLngToContainerPoint(p.position),contact=rulerContact(a,b,[q.x,q.y],3);return{...p,contact,distanceM:distance([start.lat,start.lng],p.position)}}).filter(p=>{const key=p.name+','+p.position[0]+','+p.position[1];if(!p.contact||p.contact.distance<3||seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>a.contact.fraction-b.contact.fraction)}
 function preciseRulerDistance(m){return(m/factor(state.settings.unit)).toFixed(precision(state.settings.unit,state.settings.unit==='m'?1:4))+' '+state.settings.unit.toUpperCase()+(state.settings.unit==='m'?'':'（'+m.toFixed(precision('m',1))+' m）')}
-function renderRulerContactDetails(){const contacts=rulerContacts(),floating=$('ruler-contact-info'),list=$('ruler-contact-list');if(!floating||!list)return;floating.hidden=!contacts.length;floating.replaceChildren();list.replaceChildren();if(!contacts.length){list.textContent='移動直尺靠近航點／標記，吸附後顯示距離 0 點的詳細數值。';return}const title=document.createElement('b');title.textContent='直尺 0 點 → 吸附點';floating.append(title);for(const [i,p] of contacts.entries()){const row=document.createElement('div'),name=document.createElement('b'),value=document.createElement('span'),coords=document.createElement('small');name.textContent=p.name;value.textContent=preciseRulerDistance(p.distanceM);coords.textContent=pair(p.position);row.append(name,value,coords);list.append(row);if(i<3){const line=document.createElement('p');line.textContent=p.name+' · '+preciseRulerDistance(p.distanceM);floating.append(line)}}if(contacts.length>3){const more=document.createElement('small');more.textContent='另 '+(contacts.length-3)+' 點，詳見尺規設定';floating.append(more)}const g=instrumentGeometry('ruler'),size=map.getSize();floating.style.left=Math.max(8,Math.min(Math.max(8,size.x-257),g.cx+16))+'px';floating.style.top=Math.max(8,Math.min(size.y-140,g.cy+52))+'px'}
+function renderRulerContactDetails(){const contacts=rulerContacts(),floating=$('ruler-contact-info'),list=$('ruler-contact-list');if(!floating||!list)return;floating.hidden=!contacts.length;floating.replaceChildren();list.replaceChildren();if(!contacts.length){list.textContent='移動直尺靠近航點／標記，吸附後顯示距離 0 點的詳細數值。';return}const title=document.createElement('b');title.textContent='直尺 0 點 → 吸附點';floating.append(title);for(const [i,p] of contacts.entries()){const row=document.createElement('div'),name=document.createElement('b'),value=document.createElement('span'),coords=document.createElement('small');name.textContent=p.name;value.textContent=preciseRulerDistance(p.distanceM);coords.textContent=pair(p.position);row.append(name,value,coords);list.append(row);if(i<3){const line=document.createElement('p');line.textContent=p.name+' · '+preciseRulerDistance(p.distanceM);floating.append(line)}}if(contacts.length>3){const more=document.createElement('small');more.textContent='另 '+(contacts.length-3)+' 點，詳見尺規設定';floating.append(more)}const g=instrumentGeometry('ruler'),size=map.getSize();floating.style.left=Math.max(8,Math.min(Math.max(8,size.x-258),g.cx+16))+'px';floating.style.top=Math.max(8,Math.min(size.y-140,g.cy+52))+'px'}
 function snapRulerBody(){if(state.settings.rulerSnap===false)return;const s=state.instruments.ruler,a=originPixel('ruler'),b=endPixel('ruler'),g=instrumentGeometry('ruler'),candidate=visibleSnapPoints().map(p=>{const at=map.latLngToContainerPoint(p.position),q=[at.x,at.y];return{...p,q,contact:rulerContact(a,b,q)}}).filter(p=>p.contact&&p.contact.distance>12).sort((a,b)=>a.contact.error-b.contact.error)[0];if(!candidate){s.contact=null;return}const snapped=snapRulerToPoint(g,a,b,candidate.q,!!s.lock);if(!snapped)return;applyInstrumentGeometry('ruler',snapped);s.contact={name:candidate.name,position:[...candidate.position]};renderInstruments()}
 
 function settleInstrument(name){const s=state.instruments[name];if(!s.lock)snapOrigin(name);if(name==='ruler')snapRulerBody();else if(!s.lock){if(snapProtractor()){const at=map.containerPointToLatLng(originPixel(name));lockOrigin(name,[at.lat,at.lng])}}save()}
@@ -501,7 +501,7 @@ $('airports-civil').onchange=()=>{
  save();renderAirports();
 };
 const facilityDataReady=(async()=>{
- for(const file of ['airports.json?v=257','airports.json']){
+ for(const file of ['airports.json?v=258','airports.json']){
   try{
    const response=await fetch(file);
    if(!response.ok)continue;
@@ -1160,7 +1160,7 @@ function renderPrintTemplates(){const select=$('print-template-list');select.rep
 $('print-template-apply').onclick=()=>{try{const t=[...builtinPrintTemplates,...(state.settings.printTemplates||[])].find(t=>t.id===$('print-template-list').value);if(t){applyPrintTemplate(t);$('print-template-status').textContent='已套用 '+t.name}}catch(e){$('print-template-status').textContent=e.message}};$('print-template-save').onclick=()=>{try{const name=$('print-template-name').value.trim();if(!name)throw Error('請填寫版型名稱');const template=readPrintTemplate({...currentPrintTemplate(),id:uid(),name});state.settings.printTemplates||=[];const old=state.settings.printTemplates.findIndex(p=>p.name===name);if(old>=0)state.settings.printTemplates[old]=template;else state.settings.printTemplates.push(template);save();renderPrintTemplates();$('print-template-list').value=template.id;$('print-template-status').textContent='已儲存版型；會隨專案備份保留。'}catch(e){$('print-template-status').textContent=e.message}};$('print-template-delete').onclick=()=>{const id=$('print-template-list').value;if(builtinPrintTemplates.some(p=>p.id===id))return $('print-template-status').textContent='內建版型不能刪除';state.settings.printTemplates=(state.settings.printTemplates||[]).filter(p=>p.id!==id);save();renderPrintTemplates();$('print-template-status').textContent='已刪除自訂版型'};for(const id of ['print-paper','print-orientation','print-ratio','print-calibration'])$(id).addEventListener('change',storePrintPreferences);renderPrintTemplates();if(state.settings.printPreferences){try{applyPrintTemplate(state.settings.printPreferences)}catch{}}
 function printCalibrationMarkup(p,width){const pixelsPerMm=width/p.mw,d=calibrationDistance(p.ratio,factor(state.settings.unit)),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('print-calibration');svg.setAttribute('viewBox','0 0 55 13');svg.setAttribute('aria-label','50 mm 紙上比例尺檢查線');svg.style.cssText='position:absolute;right:'+5*pixelsPerMm+'px;bottom:'+4*pixelsPerMm+'px;width:'+55*pixelsPerMm+'px;height:'+13*pixelsPerMm+'px;z-index:860;pointer-events:none';const text=(d.toFixed(precision(state.settings.unit,3))+' '+state.settings.unit.toUpperCase()+' | 1:'+p.ratio).replace(/&/g,'&amp;');svg.innerHTML='<rect width="55" height="13" fill="#fff" fill-opacity=".95"/><text x="2" y="4" font-size="2.2" fill="#111">50 mm · Print at 100%</text><path d="M2 7H52M2 5.5V8.5M12 6V8M22 6V8M32 6V8M42 6V8M52 5.5V8.5" stroke="#111" stroke-width=".25"/><text x="2" y="11.5" font-size="2.2" fill="#111">'+text+'</text>';return svg}
 function addPrintCalibration(root,p,width){if(p.calibrationEnabled)root.append(printCalibrationMarkup(p,width))}
-function drawPdfCalibration(doc,p){if(!p.calibrationEnabled)return;const x=p.x+p.mw-60,y=p.y+p.mh-17;doc.setFillColor(257,257,257);doc.rect(x,y,55,13,'F');doc.setDrawColor(0,0,0);doc.setTextColor(0,0,0);doc.setLineWidth(.25);doc.line(x+2,y+7,x+52,y+7);for(let i=0;i<=5;i++)doc.line(x+2+i*10,y+(i===0||i===5?5.5:6),x+2+i*10,y+(i===0||i===5?8.5:8));doc.setFontSize(6.2);doc.text('50 mm | Print at 100%',x+2,y+4);doc.text(calibrationDistance(p.ratio,factor(p.calibrationUnit)).toFixed(p.calibrationPrecision)+' '+p.calibrationUnit.toUpperCase()+' | 1:'+p.ratio,x+2,y+11.5)}
+function drawPdfCalibration(doc,p){if(!p.calibrationEnabled)return;const x=p.x+p.mw-60,y=p.y+p.mh-17;doc.setFillColor(258,258,258);doc.rect(x,y,55,13,'F');doc.setDrawColor(0,0,0);doc.setTextColor(0,0,0);doc.setLineWidth(.25);doc.line(x+2,y+7,x+52,y+7);for(let i=0;i<=5;i++)doc.line(x+2+i*10,y+(i===0||i===5?5.5:6),x+2+i*10,y+(i===0||i===5?8.5:8));doc.setFontSize(6.2);doc.text('50 mm | Print at 100%',x+2,y+4);doc.text(calibrationDistance(p.ratio,factor(p.calibrationUnit)).toFixed(p.calibrationPrecision)+' '+p.calibrationUnit.toUpperCase()+' | 1:'+p.ratio,x+2,y+11.5)}
 restoreLayout();
 
 const refreshBeforeUx=refreshUI;refreshUI=function(){refreshBeforeUx();$('label-avoidance').checked=state.settings.labelAvoidance!==false;$('label-priority').value=state.settings.labelPriority||'user';$('label-hide-overflow').checked=state.settings.labelHideOverflow===true;operationGuide.open=state.settings.operationHintsOpen!==false;fontInput.value=state.settings.labelFontSize||10;$('label-zoom-scaling').checked=state.settings.labelZoomScaling!==false;applyLabelFont();renderPrintTemplates();updateOperationGuide();scheduleLabelLayout()};
@@ -1532,7 +1532,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v257（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v258（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -1892,7 +1892,7 @@ function layoutSpatialPrintLabels(owner){
   const anchor=owner.latLngToContainerPoint(at),id=labels.length;labels.push({label,el});
   items.push({id,key:key||String(id),anchor,w:el.offsetWidth||20,h:el.offsetHeight||14,priority:label.options.mpsWaypointDistance?200:labelRank(labelCategory(label),state.settings.labelPriority)+(label.options.mpsWaypointPriority||0)});
  });
- const span=owner.getBounds().getEast()-owner.getBounds().getWest(),zoom=Math.log2(360*size.x/(257*Math.max(.000001,span))),result=placeNearbyWaypoints(items,{x:0,y:0,w:size.x,h:size.y},obstacles,state.settings.labelAvoidance!==false,{density:state.settings.labelDensity||'standard',zoom});
+ const span=owner.getBounds().getEast()-owner.getBounds().getWest(),zoom=Math.log2(360*size.x/(258*Math.max(.000001,span))),result=placeNearbyWaypoints(items,{x:0,y:0,w:size.x,h:size.y},obstacles,state.settings.labelAvoidance!==false,{density:state.settings.labelDensity||'standard',zoom});
  for(const p of result.placements){const {label,el}=labels[p.id];el.hidden=p.hidden;el.dataset.mpsDensityHidden=String(p.hidden);label.options.mpsManagedNear=true;label.options.direction='center';label.options.offset=L.point(p.dx,p.dy);label.update();}
 }
 if(typeof document!=='undefined'){
@@ -2200,7 +2200,7 @@ if (typeof document !== 'undefined') {
   panel.innerHTML='<summary>離線就緒檢查</summary><div class="section-body"><label>最低地形解析度 <select><option value="8">z8</option><option value="10">z10</option><option value="12">z12</option></select></label><button type="button">檢查目前視圖</button><div role="status"></div></div>';
   $('terrain-download').closest('details').after(panel);
   const button=panel.querySelector('button'), status=panel.querySelector('[role=status]');
-  const assetNames=['world.json?v=191','routes.json?v=191','navaids.json?v=191','references.json?v=191','airports.json?v=257'];
+  const assetNames=['world.json?v=191','routes.json?v=191','navaids.json?v=191','references.json?v=191','airports.json?v=258'];
   const fill=document.createElement('button'), boot=document.createElement('button');
   fill.type=boot.type='button';
   fill.textContent='下載缺少的地形圖磚';fill.disabled=true;
@@ -2260,7 +2260,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v257');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v258');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3538,10 +3538,25 @@ const mousePreference=document.createElement('label');
 mousePreference.innerHTML='<input type="checkbox"> 外接滑鼠相容模式';
 const mouseStatus=document.createElement('small');
 mouseStatus.textContent='等待滑鼠移動';
+const pointerProbe=document.createElement('button'),pointerReport=document.createElement('output');
+pointerProbe.type='button';pointerProbe.textContent='測試滑鼠事件';
+pointerReport.className='mouse-event-report';pointerReport.hidden=true;
+hoverHost.parentElement.append(pointerReport);
+const pointerCounts={raw:0,move:0,mouse:0,click:0};
+pointerProbe.onclick=()=>{
+ pointerReport.hidden=!pointerReport.hidden;
+ if(pointerReport.hidden)return;
+ for(const key of Object.keys(pointerCounts))pointerCounts[key]=0;
+ collapseWorkspace(true);paintPointerReport();
+};
+const paintPointerReport=frameTask(()=>{
+ if(pointerReport.hidden)return;
+ pointerReport.textContent='在地圖移動滑鼠後點一下。原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 滑鼠 '+pointerCounts.mouse+' · 點擊 '+pointerCounts.click;
+});
 const inspectPointer=document.createElement('button');
 inspectPointer.type='button';inspectPointer.textContent='鎖定平移並查看物件';
 inspectPointer.setAttribute('aria-pressed','false');
-$('settings-panel').querySelector('.section-body').append(mousePreference,inspectPointer,mouseStatus);
+$('settings-panel').querySelector('.section-body').append(mousePreference,inspectPointer,pointerProbe,mouseStatus);
 let pointerInspection=false;
 const forceMouse=mousePreference.querySelector('input');
 refreshExternalMouse=()=>{forceMouse.checked=state.settings.externalMouseCompatibility===true;document.body.classList.toggle('mouse-mode',forceMouse.checked);};
@@ -3669,8 +3684,11 @@ function queueMapHover(event){
   (manual||event.pointerType==='pen');
  if(legacy&&now-lastMousePointerAt<40&&hoverTimer)return;
  const mouse=pointerMouse||passivePointer||legacy&&(!event.sourceCapabilities?.firesTouchEvents||manual)&&now-lastTouchAt>=750;
- if(!mouse||event.buttons||connectedTouches.size||tool!=='pan'){hideMapHover();return;}
+ if(!mouse||event.buttons||connectedTouches.size){hideMapHover();return;}
  if(pointerMouse)lastMousePointerAt=now;
+ const latlng=map.mouseEventToLatLng(event);
+ scheduleCursorMotion({latlng});scheduleCursorHeight({latlng});
+ if(tool!=='pan'){hideMapHover();return;}
  document.body.classList.add('mouse-mode');
  const mode=pointerMouse?'已收到滑鼠指標事件':legacy?'已收到相容滑鼠事件':'已收到相容指標移動';
  if(mouseStatus.textContent!==mode)mouseStatus.textContent=mode;
@@ -3685,8 +3703,13 @@ function queueMapHover(event){
  hoverStart={x:event.clientX,y:event.clientY,element};hoverEvent=event;
  hoverTimer=setTimeout(revealMapHover,1000);
 }
-for(const name of ['pointermove','pointerover','mousemove','mouseover']){
+for(const name of ['pointerrawupdate','pointermove','pointerover','mousemove','mouseover']){
  hoverHost.addEventListener(name,queueMapHover,{capture:true,passive:true});
+}
+for(const [name,key] of [['pointerrawupdate','raw'],['pointermove','move'],['mousemove','mouse'],['click','click']]){
+ hoverHost.addEventListener(name,()=>{
+  if(!pointerReport.hidden){pointerCounts[key]++;paintPointerReport();}
+ },{capture:true,passive:true});
 }
 hoverHost.addEventListener('pointerout',event=>{
  const element=hoverStart?.element;

@@ -284,9 +284,9 @@ test('Google service worker leaves sibling and cross-origin requests unhandled',
 
 test('mobile mouse entry starts dwell without movement and object jitter retains the timer', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointermove'",start);
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
  let timerCount=0,delay,cleared=0;
- const context=vm.createContext({performance:{now:()=>1000},pointerInspection:true,state:{settings:{}},connectedTouches:new Set(),lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},mouseStatus:{},hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){cleared++},setTimeout(callback,ms){timerCount++;delay=ms;return timerCount},revealMapHover(){}});
+ const context=vm.createContext({performance:{now:()=>1000},pointerInspection:true,state:{settings:{}},connectedTouches:new Set(),lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},mouseStatus:{},map:{mouseEventToLatLng:()=>({lat:25,lng:121})},scheduleCursorMotion(){},scheduleCursorHeight(){},hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){cleared++},setTimeout(callback,ms){timerCount++;delay=ms;return timerCount},revealMapHover(){}});
  vm.runInContext(source.slice(start,end),context);
  const element={},target={closest:selector=>selector.includes('leaflet-interactive')?element:null};
  context.queueMapHover({type:'pointerover',pointerType:'touch',pressure:.5,buttons:0,clientX:20,clientY:20,target});
