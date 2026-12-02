@@ -382,7 +382,7 @@ test('both workspace entries receive hover before later gesture handlers across 
  const bootstrap=fs.readFileSync(new URL('../G/mouse-input.js',import.meta.url),'utf8');
  for(const entry of ['index.html','workspace.html']){
   const html=fs.readFileSync(new URL('../G/'+entry,import.meta.url),'utf8');
-  assert.match(html,/<script src="mouse-input\.js"><\/script>[\s\S]*<script src="vendor\/leaflet\.js">/);
+  assert.match(html,/<script src="mouse-input\.js\?v=\d+"><\/script>[\s\S]*<script src="vendor\/leaflet\.js">/);
   const window=new EventTarget(),received=[];
   vm.runInNewContext(bootstrap,{window});
   window.addEventListener('pointermove',event=>event.stopImmediatePropagation(),{capture:true});
@@ -391,4 +391,33 @@ test('both workspace entries receive hover before later gesture handlers across 
   window.dispatchEvent(new Event('mousemove'));
   assert.deepEqual(received,['pointermove','mousemove']);
  }
+});
+
+test('external mouse mode blocks map touch sequences and preserves mouse, controls and mode changes', () => {
+ const bootstrap=fs.readFileSync(new URL('../G/mouse-input.js',import.meta.url),'utf8');
+ const listeners=new Map();
+ const window={addEventListener(type,fn){listeners.set(type,[...(listeners.get(type)||[]),fn]);}};
+ vm.runInNewContext(bootstrap,{window});
+ let enabled=true;
+ window.setMapTouchPreference(()=>enabled);
+ function send(type,inside=true,pointerType='touch'){
+  const target={closest:()=>inside?target:null};
+  const event={type,target,pointerType,pointerId:4,changedTouches:[{target,identifier:7}],cancelable:true,
+   preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;}};
+  for(const fn of listeners.get(type)||[]){fn(event);if(event.stopped)break;}
+  return !!event.prevented;
+ }
+ for(const sequence of [['pointerdown','pointermove','pointerup'],['touchstart','touchmove','touchend']]){
+  enabled=true;
+  assert.equal(send(sequence[0]),true);
+  enabled=false;
+  assert.equal(send(sequence[1]),true);
+  assert.equal(send(sequence[2]),true);
+  assert.equal(send(sequence[0]),false);
+  enabled=true;
+  assert.equal(send(sequence[2]),false);
+  assert.equal(send(sequence[0],false),false);
+  assert.equal(send(sequence[2],false),false);
+ }
+ for(const type of ['pointerdown','pointermove','pointerup','mousemove','wheel'])assert.equal(send(type,true,'mouse'),false);
 });
