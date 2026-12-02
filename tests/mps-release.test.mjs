@@ -284,7 +284,7 @@ test('Google service worker leaves sibling and cross-origin requests unhandled',
 
 test('mobile mouse entry starts dwell without movement and object jitter retains the timer', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
  let timerCount=0,delay,cleared=0;
  const context=vm.createContext({performance:{now:()=>1000},pointerInspection:true,state:{settings:{}},connectedTouches:new Set(),lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},mouseStatus:{},map:{mouseEventToLatLng:()=>({lat:25,lng:121})},scheduleCursorMotion(){},scheduleCursorHeight(){},hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){cleared++},setTimeout(callback,ms){timerCount++;delay=ms;return timerCount},revealMapHover(){}});
  vm.runInContext(source.slice(start,end),context);
@@ -300,7 +300,7 @@ test('mobile mouse entry starts dwell without movement and object jitter retains
 
 test('external mouse motion recovers from stale touch gestures and stuck map drag state', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
  let now=2000,cursorUpdates=0,heightUpdates=0,timers=0,finishedDrag=0;
  const draggable={_moving:true,finishDrag(){this._moving=false;finishedDrag++;}};
  const context=vm.createContext({
@@ -331,7 +331,7 @@ test('external mouse motion recovers from stale touch gestures and stuck map dra
 
 test('fresh page accepts legacy hover while touch-generated entry just after a tap stays suppressed', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("for(const name of ['pointerrawupdate'",start);
+ const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
  let updates=0,delay;
  const context=vm.createContext({
   performance:{now:()=>100},pointerInspection:false,state:{settings:{}},connectedTouches:new Set(),
@@ -376,4 +376,19 @@ test('reload comparison retains only enabled probe counts for the current tab', 
  second.report.hidden=true;
  second.events.pagehide();
  assert.equal(open('reload').report.hidden,true);
+});
+
+test('both workspace entries receive hover before later gesture handlers across fresh loads', () => {
+ const bootstrap=fs.readFileSync(new URL('../G/mouse-input.js',import.meta.url),'utf8');
+ for(const entry of ['index.html','workspace.html']){
+  const html=fs.readFileSync(new URL('../G/'+entry,import.meta.url),'utf8');
+  assert.match(html,/<script src="mouse-input\.js"><\/script>[\s\S]*<script src="vendor\/leaflet\.js">/);
+  const window=new EventTarget(),received=[];
+  vm.runInNewContext(bootstrap,{window});
+  window.addEventListener('pointermove',event=>event.stopImmediatePropagation(),{capture:true});
+  window.connectMapMouseInput(event=>received.push(event.type));
+  window.dispatchEvent(new Event('pointermove'));
+  window.dispatchEvent(new Event('mousemove'));
+  assert.deepEqual(received,['pointermove','mousemove']);
+ }
 });

@@ -83,6 +83,7 @@
   "workspace-ux.mjs",
   "workspace.css",
   "workspace.html",
+  "mouse-input.js",
   "workspace.js",
   "world.json",
   "review-tools.mjs",
