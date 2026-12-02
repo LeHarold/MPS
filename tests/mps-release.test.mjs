@@ -93,7 +93,7 @@ test('app and PWA shell versions align and cached files exist', () => {
  const file=name=>new URL('../G/'+name,import.meta.url);
  const index=fs.readFileSync(file('index.html'),'utf8'),worker=fs.readFileSync(file('sw.js'),'utf8');
  const version=/workspace\.js\?v=(\d+)/.exec(index)?.[1];
- assert(version);assert(worker.includes('map-workspace-google-v'+version));
+ assert(version);assert(worker.includes('mps-g-shell-v'+version));
  assert(worker.includes('workspace.js?v='+version));
  for(const path of JSON.parse(fs.readFileSync(file('offline-files.json'),'utf8')))assert(fs.existsSync(file(path)),path);
  const source=fs.readFileSync(file('workspace.js'),'utf8');
@@ -257,4 +257,27 @@ test('GPX exchanges waypoints and separated track segments, with optional height
  assert.deepEqual(tracks[0].points,[[25,121,123],[26,122,0]]);
  assert.match(writeGPX(tracks,value=>value.replaceAll('&','&amp;')),/<name>A&amp;B<\/name>/);
  assert.throws(()=>readGPX({...xml,documentElement:node('gpx',[node('wpt')])}),/無效/);
+});
+
+test('Google PWA has a fixed identity and cleanup only selects its shell cache family', async () => {
+ const {oldAppCaches}=await import('../G/ios-pwa.mjs');
+ const manifest=JSON.parse(fs.readFileSync(new URL('../G/manifest.webmanifest',import.meta.url),'utf8'));
+ const url='https://leharold.github.io/MPS/G/manifest.webmanifest';
+ assert.equal(manifest.id,'/MPS/G/');
+ assert.equal(new URL(manifest.start_url,url).pathname,'/MPS/G/');
+ assert.equal(new URL(manifest.scope,url).pathname,'/MPS/G/');
+ assert.deepEqual(oldAppCaches(['map-workspace-v210','mps-g-shell-v254','mps-g-shell-v253','map-workspace-google-v253','shared-offline-maps','other-pwa-shell-v3'],'mps-g-shell-v254'),['mps-g-shell-v253','map-workspace-google-v253']);
+ assert.throws(()=>oldAppCaches([],'map-workspace-v210'));
+});
+
+test('Google service worker leaves sibling and cross-origin requests unhandled', () => {
+ const listeners={};
+ const self={registration:{scope:'https://leharold.github.io/MPS/G/'},addEventListener:(name,listener)=>listeners[name]=listener};
+ const context=vm.createContext({self,URL,caches:{open:()=>Promise.resolve({match:()=>Promise.resolve(null)})},Response});
+ vm.runInContext(fs.readFileSync(new URL('../G/sw.js',import.meta.url),'utf8'),context);
+ const sends=[];
+ for(const url of ['https://leharold.github.io/MPS/index.html','https://leharold.github.io/MPS/G-alt/','https://leharold.github.io/another-pwa/','https://example.org/MPS/G/']){
+  listeners.fetch({request:{url,method:'GET'},respondWith:value=>sends.push(value)});
+ }
+ assert.equal(sends.length,0);
 });

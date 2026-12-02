@@ -1,6 +1,6 @@
 {
-  "name": "MPS",
-  "short_name": "MPS",
+  "name": "MPS/G",
+  "short_name": "MPS/G",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
@@ -21,7 +21,7 @@
       "type": "image/png"
     }
   ],
-  "id": "./",
+  "id": "/MPS/G/",
   "display_override": [
     "standalone"
   ]

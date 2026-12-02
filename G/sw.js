@@ -1,27 +1,47 @@
-const CACHE='map-workspace-google-v253',FILES=['workspace-model.mjs?v=191','airports.json','planning-ui.mjs?v=253','review-tools.mjs?v=253','workspace-model.mjs?v=253',"regional-north-east-asia.json","regional-west-asia.json","regional-south-asia.json","regional-southeast-asia.json","regional-europe.json","regional-africa.json","regional-north-america.json","regional-south-america.json","regional-atlantic.json","regional-oceania-pacific.json",'continuous-world.mjs?v=253','regional-airways.mjs?v=253','regional-japan.json','regional-philippines.json','regional-china.json','regional-airways-COPYING.txt',"offline-basemaps.mjs?v=253","vendor/pmtiles.js","vendor/protomaps-leaflet.js","vendor/pmtiles.LICENSE","vendor/protomaps-leaflet.LICENSE",'live-vehicles.mjs?v=191','spatial-objects.mjs?v=191','compact-waypoints.mjs?v=191','coordinate-excel.mjs?v=191','line-appearance.mjs?v=191','navigation-ruler.mjs?v=253','navigation-ruler.css?v=191','vendor/wmm2025.mjs','vendor/wmm2025.LICENSE','workspace-storage.mjs?v=253','display-performance.mjs?v=191','area-labels.mjs?v=191','label-stability.mjs?v=191','history-timeline.mjs?v=191','movement.mjs?v=191','label-rotation.mjs?v=191','point-snap.mjs?v=191','ios-pwa.mjs?v=253','action-history.mjs?v=191','device-transfer.mjs?v=191','print-raster.mjs?v=253','./','index.html','workspace.css?v=253','workspace.js?v=253','point-relations.mjs?v=191','label-visibility.mjs?v=191','map-editing.mjs?v=191','press-controls.mjs?v=191','waypoint-picker.mjs?v=253','instrument-lock.mjs?v=191','elevation-store.mjs?v=191','map-inputs.mjs?v=253','coordinates.mjs','google-workspace.mjs?v=253','licensed-tools.mjs?v=191','project-merge.mjs?v=191','project-merge-worker.mjs?v=191','workspace-ux.mjs?v=253','workspace-interactions.mjs?v=191','manifest.webmanifest?v=191','icon.svg','icon-192.png','icon-512.png','vendor/leaflet.js','vendor/leaflet.css','vendor/html2canvas.min.js','vendor/jspdf.umd.min.js','vendor/jszip.min.js','offline-bootstrap.js','offline-files.json','world.json?v=191','routes.json?v=191','references.json?v=191','navaids.json?v=191','data-sources.html','airports.json?v=253'];
+const CACHE='mps-g-shell-v254',FILES=['workspace-model.mjs?v=191','airports.json','planning-ui.mjs?v=254','review-tools.mjs?v=254','workspace-model.mjs?v=254',"regional-north-east-asia.json","regional-west-asia.json","regional-south-asia.json","regional-southeast-asia.json","regional-europe.json","regional-africa.json","regional-north-america.json","regional-south-america.json","regional-atlantic.json","regional-oceania-pacific.json",'continuous-world.mjs?v=254','regional-airways.mjs?v=254','regional-japan.json','regional-philippines.json','regional-china.json','regional-airways-COPYING.txt',"offline-basemaps.mjs?v=254","vendor/pmtiles.js","vendor/protomaps-leaflet.js","vendor/pmtiles.LICENSE","vendor/protomaps-leaflet.LICENSE",'live-vehicles.mjs?v=191','spatial-objects.mjs?v=191','compact-waypoints.mjs?v=191','coordinate-excel.mjs?v=191','line-appearance.mjs?v=191','navigation-ruler.mjs?v=254','navigation-ruler.css?v=191','vendor/wmm2025.mjs','vendor/wmm2025.LICENSE','workspace-storage.mjs?v=254','display-performance.mjs?v=191','area-labels.mjs?v=191','label-stability.mjs?v=191','history-timeline.mjs?v=191','movement.mjs?v=191','label-rotation.mjs?v=191','point-snap.mjs?v=191','ios-pwa.mjs?v=254','action-history.mjs?v=191','device-transfer.mjs?v=191','print-raster.mjs?v=254','./','index.html','workspace.html','workspace.css?v=254','workspace.js?v=254','point-relations.mjs?v=191','label-visibility.mjs?v=191','map-editing.mjs?v=191','press-controls.mjs?v=191','waypoint-picker.mjs?v=254','instrument-lock.mjs?v=191','elevation-store.mjs?v=191','map-inputs.mjs?v=254','coordinates.mjs','google-workspace.mjs?v=254','licensed-tools.mjs?v=191','project-merge.mjs?v=191','project-merge-worker.mjs?v=191','workspace-ux.mjs?v=254','workspace-interactions.mjs?v=191','manifest.webmanifest?v=254','icon.svg','icon-192.png','icon-512.png','vendor/leaflet.js','vendor/leaflet.css','vendor/html2canvas.min.js','vendor/jspdf.umd.min.js','vendor/jszip.min.js','offline-bootstrap.js','offline-files.json','world.json?v=191','routes.json?v=191','references.json?v=191','navaids.json?v=191','data-sources.html','airports.json?v=254'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('message',event=>{if(event.data?.type==='MPS_CACHE_STATUS')event.ports?.[0]?.postMessage({cache:CACHE})});
-function normalFetch(event){const request=event.request,url=new URL(request.url);if(request.method!=='GET'||url.origin!==location.origin)return;event.respondWith((async()=>{const cache=await caches.open(CACHE);if(request.mode==='navigate'){const home=new URL(self.registration.scope),shell=url.pathname===home.pathname||url.pathname===new URL('index.html',home).pathname,key=shell?'index.html':request;try{const response=await fetch(request,{cache:'no-cache'});if(!response.ok)throw Error('navigation unavailable');try{await cache.put(key,response.clone())}catch{}return response}catch{return await cache.match(key)||await caches.match(key)}}const cached=await cache.match(request)||await caches.match(request);if(cached)return cached;try{const response=await fetch(request);if(response.ok)try{await cache.put(request,response.clone())}catch{}return response}catch(error){const fallback=url.searchParams.has('v')?null:await cache.match(request,{ignoreSearch:true});if(fallback)return fallback;throw error}})())}
-self.addEventListener('fetch',event=>{const request=event.request,url=new URL(request.url);event.respondWith(handleOfflineTest(event,request,url));});
-async function handleOfflineTest(event,request,url){
- const route=new URL('__offline-basemap/',self.registration.scope);
- if(request.method==='GET'&&url.origin===route.origin&&url.pathname.startsWith(route.pathname)){
-   const id=/^(protomaps|sentinel2)\.pmtiles$/.exec(url.pathname.slice(route.pathname.length))?.[1];
-   return id?serveOfflineBasemap(request,id):new Response(null,{status:404});
+const scope=new URL(self.registration.scope);
+function inScope(url){return url.origin===scope.origin&&url.pathname.startsWith(scope.pathname);}
+function navigationKey(url){
+ const path=url.pathname.slice(scope.pathname.length);
+ if(path===''||path==='index.html')return new URL('index.html',scope);
+ if(path==='workspace.html')return new URL('workspace.html',scope);
+ return null;
+}
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||!inScope(url))return;
+ event.respondWith(fetchProjectResource(event,request,url));
+});
+async function fetchProjectResource(event,request,url){
+ const route=new URL('__offline-basemap/',scope);
+ if(url.pathname.startsWith(route.pathname)){
+  const id=/^(protomaps|sentinel2)\.pmtiles$/.exec(url.pathname.slice(route.pathname.length))?.[1];
+  return id?serveOfflineBasemap(request,id):new Response(null,{status:404});
  }
+ const cache=await caches.open(CACHE);
+ const navigation=request.mode==='navigate',key=navigation?navigationKey(url):request;
  const client=event.clientId?await self.clients.get(event.clientId):null;
  const test=url.searchParams.has('mps-offline-test')||(client&&new URL(client.url).searchParams.has('mps-offline-test'));
- if(test){
-  if(request.method!=='GET'||url.origin!==location.origin)return new Response('Offline test',{status:503});
-  const cache=await caches.open(CACHE);
-  const key=request.mode==='navigate'?'index.html':request;
-  return await cache.match(key)||new Response('Missing offline resource',{status:503});
+ if(test)return (key&&await cache.match(key))||new Response('Missing offline resource',{status:503});
+ if(url.pathname.endsWith('.pmtiles'))return fetch(request);
+ if(!navigation){
+  const cached=await cache.match(request);
+  if(cached)return cached;
  }
- if(url.pathname.endsWith(".pmtiles"))return fetch(request);
- let response;
- normalFetch({request,clientId:null,respondWith:value=>{response=value;}});
- return response||fetch(request);
+ try{
+  const response=await fetch(request,navigation?{cache:'no-cache'}:undefined);
+  if(navigation&&response.status>=500&&key)return await cache.match(key)||response;
+  const staysInProject=!response.redirected||inScope(new URL(response.url));
+  if(response.ok&&key&&staysInProject)try{await cache.put(key,response.clone());}catch{}
+  return response;
+ }catch(error){
+  const cached=key&&await cache.match(key);
+  if(cached)return cached;
+  throw error;
+ }
 }
 
 function openBasemapStore() {
