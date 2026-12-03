@@ -318,9 +318,10 @@ for(const name of ['ruler','protractor']){const el=$(name),pointers=new Map();le
 }
 
 document.addEventListener('click',e=>{if(!e.target.closest('.tool-dropdown')){$('color-menu').hidden=true;$('color-menu-button').setAttribute('aria-expanded','false');$('instrument-menu').hidden=true;$('instrument-menu-button').setAttribute('aria-expanded','false')}});
-function download(text,name,type){
+function download(text,name,type,showReceipt){
  const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
+ if(showReceipt){showReceipt(new File([blob],name,{type}),url);return;}
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if((ios||matchMedia('(pointer: coarse)').matches)&&/\.(pdf|gpx|kml|json|png)$/i.test(name)){
   const alternate=document.createElement('dialog');
@@ -1144,7 +1145,37 @@ let backupHistory=null;try{backupHistory=await openBackupHistory(bundleNamespace
 const backupButton=$('save-project');backupButton.title='備份與還原';backupButton.setAttribute('aria-label','備份與還原');
 const backupDialog=document.createElement('dialog');backupDialog.id='backup-center';backupDialog.innerHTML='<div class="ux-dialog-heading"><h2>備份與還原</h2><button id="backup-center-close">關閉</button></div><p id="backup-last-time" role="status"></p><label>備份名稱<input id="backup-version-name" placeholder="可填工作名稱或備註"></label><div class="row"><button id="backup-create-download" class="primary">建立備份並下載 JSON</button><button id="backup-create-local">建立本機版本</button><button id="backup-restore-file">從 JSON 還原</button></div><p>備份包含所有圖層、參考圖層勾選、航路／航點選項、群組、位置、點大小與完整設定。下載 JSON 可帶到其他裝置；還原前自動建立保護版本。</p><p id="backup-center-status" role="status"></p><h3>版本清單</h3><div id="backup-version-list"></div><details id="backup-legacy"><summary>命名專案</summary><div id="backup-legacy-content"></div></details>';document.body.append(backupDialog);
 $('backup-legacy-content').append(projectName,storeProject,$('project-library'));const backupEntry=document.createElement('button');backupEntry.textContent='開啟備份與還原';backupEntry.onclick=()=>backupButton.click();$('files-panel').querySelector('.section-body').append(backupEntry);for(const id of ['project-download','project-open','save-project'])$(id).onclick=()=>backupButton.click();
-async function createBackupVersion(reason='手動備份',downloadFile=false,{markProject=true}={}){if(!backupHistory)throw Error('此瀏覽器無法開啟版本儲存空間，請改用匯出 JSON');const now=new Date().toISOString(),data=captureCompleteProject();data.savedAt=now;reportActiveProgress(30,'儲存完整設定');const record={id:uid(),name:reason==='手動備份'?($('backup-version-name').value.trim()||reason):reason,reason,createdAt:now,state:data};await backupHistory.put(record);reportActiveProgress(85,'完成備份版本');if(markProject){state.settings.lastBackupAt=now;save()}if(downloadFile)download(JSON.stringify(data,null,2),'MPS-backup-'+now.replace(/[:.]/g,'-')+'.json','application/json');return record}
+const backupReceipt=document.createElement('section');
+backupReceipt.hidden=true;
+$('backup-center-status').after(backupReceipt);
+let backupReceiptUrl='';
+function clearBackupReceipt(){
+ if(backupReceiptUrl)URL.revokeObjectURL(backupReceiptUrl);
+ backupReceiptUrl='';
+ backupReceipt.replaceChildren();
+ backupReceipt.hidden=true;
+}
+backupDialog.addEventListener('close',clearBackupReceipt);
+function showBackupReceipt(file,url){
+ clearBackupReceipt();
+ backupReceiptUrl=url;
+ const details=document.createElement('p');
+ details.textContent='備份完成 '+backupDate(Date.now())+' · '+file.name;
+ const open=document.createElement('a');
+ open.href=url;open.target='_blank';open.rel='noopener';open.textContent='開啟備份檔';
+ backupReceipt.append(details,open);
+ if(navigator.canShare?.({files:[file]})){
+  const share=document.createElement('button');
+  share.type='button';share.textContent='分享備份檔';
+  share.onclick=async()=>{
+   try{await navigator.share({files:[file]});}
+   catch(error){if(error.name!=='AbortError')$('backup-center-status').textContent='分享失敗，可開啟備份檔後另存。';}
+  };
+  backupReceipt.append(' ',share);
+ }
+ backupReceipt.hidden=false;
+}
+async function createBackupVersion(reason='手動備份',downloadFile=false,{markProject=true}={}){if(!backupHistory)throw Error('此瀏覽器無法開啟版本儲存空間，請改用匯出 JSON');const now=new Date().toISOString(),data=captureCompleteProject();data.savedAt=now;reportActiveProgress(30,'儲存完整設定');const record={id:uid(),name:reason==='手動備份'?($('backup-version-name').value.trim()||reason):reason,reason,createdAt:now,state:data};await backupHistory.put(record);reportActiveProgress(85,'完成備份版本');if(markProject){state.settings.lastBackupAt=now;save()}if(downloadFile)download(JSON.stringify(data,null,2),'MPS-backup-'+now.replace(/[:.]/g,'-')+'.json','application/json',showBackupReceipt);return record}
 function backupDate(value){return new Date(value).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})}
 function previewBackupRecord(record){
  const preview=document.createElement('dialog');
@@ -1158,7 +1189,7 @@ function previewBackupRecord(record){
  });
 }
 async function renderBackupVersions(){const root=$('backup-version-list');root.replaceChildren();if(lastProjectSave){const saved=document.createElement('p');saved.textContent='最近成功保存工作區 '+backupDate(lastProjectSave);root.append(saved);}if(!backupHistory){$('backup-center-status').textContent='版本儲存空間無法使用；仍可下載 JSON。';$('backup-last-time').textContent='無可讀取的版本記錄';return}const versions=await backupHistory.list();$('backup-last-time').textContent=versions.length?'最後備份：'+backupDate(versions[0].createdAt)+'（台北時間）':'尚未建立備份';if(!versions.length){const p=document.createElement('p');p.textContent='尚無版本。建立第一份備份後會顯示於此。';root.append(p)}for(const record of versions){const row=document.createElement('div');row.className='backup-version';const title=document.createElement('b'),detail=document.createElement('small'),actions=document.createElement('div');title.textContent=record.name;detail.textContent=backupDate(record.createdAt)+' · '+record.reason+' · '+record.state.layers.length+' 圖層';actions.className='row';for(const[action,handler]of [['預覽後還原',async()=>{if(!await previewBackupRecord(record))return;const validated=validateProject(clone(record.state));await createBackupVersion('還原前自動保護');snapshot();state=validated;selected=null;$('editor-panel').hidden=true;setTool('pan');sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();await renderBackupVersions();$('backup-center-status').textContent='已還原 '+record.name+'；還原前狀態已保留。'}],['下載 JSON',()=>download(JSON.stringify(record.state,null,2),'MPS-backup-'+record.createdAt.replace(/[:.]/g,'-')+'.json','application/json')],['刪除版本',async()=>{await backupHistory.remove(record.id);await renderBackupVersions();$('backup-center-status').textContent='已刪除此版本；目前地圖未更動。'}]]){const b=document.createElement('button');b.textContent=action;b.onclick=async()=>{try{await handler()}catch(e){$('backup-center-status').textContent=e.message}};actions.append(b)}row.append(title,detail,actions);root.append(row)}}
-backupButton.onclick=async()=>{backupDialog.showModal();$('backup-center-status').textContent='';await renderBackupVersions();renderLibrary()};$('backup-center-close').onclick=()=>backupDialog.close();for(const[id,downloadFile]of [['backup-create-download',true],['backup-create-local',false]])$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{if(!backupHistory&&downloadFile){download(JSON.stringify({...captureCompleteProject(),savedAt:new Date().toISOString()},null,2),'MPS-backup.json','application/json');$('backup-center-status').textContent='已送出 JSON 下載；未建立本機版本。'}else{await createBackupVersion('手動備份',downloadFile);await renderBackupVersions();$('backup-center-status').textContent=downloadFile?'備份版本已建立，並送出 JSON 下載。':'本機備份版本已建立。'}}catch(e){$('backup-center-status').textContent='備份未完成：'+e.message}finally{b.disabled=false}};$('backup-restore-file').onclick=()=>$('project-file').click();
+backupButton.onclick=async()=>{backupDialog.showModal();$('backup-center-status').textContent='';await renderBackupVersions();renderLibrary()};$('backup-center-close').onclick=()=>backupDialog.close();for(const[id,downloadFile]of [['backup-create-download',true],['backup-create-local',false]])$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{if(!backupHistory&&downloadFile){download(JSON.stringify({...captureCompleteProject(),savedAt:new Date().toISOString()},null,2),'MPS-backup.json','application/json',showBackupReceipt);$('backup-center-status').textContent='已送出 JSON 下載；未建立本機版本。'}else{await createBackupVersion('手動備份',downloadFile);await renderBackupVersions();$('backup-center-status').textContent=downloadFile?'備份版本已建立，並送出 JSON 下載。':'本機備份版本已建立。'}}catch(e){$('backup-center-status').textContent='備份未完成：'+e.message}finally{b.disabled=false}};$('backup-restore-file').onclick=()=>$('project-file').click();
 $('project-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>20*1024*1024)throw Error('專案檔超過 20 MB');const incoming=validateProject(JSON.parse(await file.text()));if(backupHistory)await createBackupVersion('匯入前自動保護');else download(JSON.stringify(state,null,2),'MPS-before-restore.json','application/json');snapshot();state=incoming;selected=null;$('editor-panel').hidden=true;setTool('pan');sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();await renderBackupVersions();$('backup-center-status').textContent='已開啟專案；匯入前狀態已保留。'}catch(error){$('backup-center-status').textContent='還原未完成：'+error.message}finally{e.target.value=''}};
 
 const builtinPrintTemplates=[{id:'a4-million',name:'A4 橫向 · 1:1,000,000',paper:'a4',orientation:'landscape',ratio:1000000,margins:{kind:'narrow'},footer:true,calibration:true},{id:'a3-million',name:'A3 橫向 · 1:1,000,000',paper:'a3',orientation:'landscape',ratio:1000000,margins:{kind:'narrow'},footer:true,calibration:true},{id:'a4-detail',name:'A4 直向 · 1:500,000',paper:'a4',orientation:'portrait',ratio:500000,margins:{kind:'narrow'},footer:false,calibration:true}];
@@ -1260,7 +1291,7 @@ mountPrintPreview=function(){if(!pdfPreview)return;const p=pdfPreview,center=pri
  redraw();const schedulePrintAxes=frameTask(redraw);pm.on('move',schedulePrintAxes);pm.on('moveend',()=>{schedulePrintAxes.flush();printViewCenter=pm.getCenter()});pm.on('unload',()=>schedulePrintAxes.cancel());$('print-grid').onchange=()=>{state.settings.printGrid=$('print-grid').checked;save();redraw()};
 };
 lockPrintButton.onclick=()=>{if(!livePrintMap)return;printRangeLocked=!printRangeLocked;lockPrintButton.setAttribute('aria-pressed',String(printRangeLocked));lockPrintButton.classList.toggle('active',printRangeLocked);lockPrintButton.textContent=printRangeLocked?'解除範圍鎖定':'鎖定範圍';livePrintRoot.classList.toggle('print-range-locked',printRangeLocked);livePrintMap.dragging[printRangeLocked?'disable':'enable']();$('print-download').disabled=!printRangeLocked;$('print-status').textContent=printRangeLocked?'範圍已鎖定。長按標籤，再拖動十字箭頭調整位置；完成後下載。':'可平移調整範圍；確認後再鎖定。'};
-$('print-preview').onclick=()=>processing('建立列印預覽',async report=>{resetPrintLock();lockPrintButton.disabled=true;state.settings.printPreferences=currentPrintTemplate();save();const ratio=Number($('print-ratio').value);if(!(ratio>=100&&ratio<=100000000))throw Error('比例尺須介於 1:100 與 1:100,000,000');$('print-preview').disabled=true;try{report(10,'載入 PDF 元件');await Promise.all([loadPrintScript('vendor/html2canvas.min.js','html2canvas'),loadPrintScript('vendor/jspdf.umd.min.js','jspdf')]);report(45,'設定紙張比例尺');const sizes={a4:[210,297],a3:[297,420],letter:[215.9,279.4]},paper=sizes[$('print-paper').value],[pw,ph]=$('print-orientation').value==='landscape'?[paper[1],paper[0]]:paper,layout=paperLayout(pw,ph,$('print-footer').checked);if($('print-calibration').checked&&layout.mw<60)throw Error('檢查線需要至少 60 mm 圖面寬度');pdfPreview={...layout,pw,ph,ratio,footerVisible:$('print-footer').checked,calibrationEnabled:$('print-calibration').checked,calibrationUnit:state.settings.unit,calibrationPrecision:precision(state.settings.unit,3)};report(65,'沿用目前地圖標籤排列');state.settings.printLabelPositions={};state.settings.printLabelRotations={...state.settings.labelRotations};state.settings.printDistancePositions={};mountPrintPreview();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));report(100);$('print-status').textContent='請平移確認範圍，再點「鎖定範圍」調整標籤。1:'+ratio.toLocaleString()+'；列印使用 100%。'}finally{$('print-preview').disabled=false}}).catch(e=>$('print-status').textContent=e.message);
+$('print-preview').onclick=()=>processing('建立列印預覽',async report=>{resetPrintLock();lockPrintButton.disabled=true;state.settings.printPreferences=currentPrintTemplate();save();const ratio=Number($('print-ratio').value);if(!(ratio>=100&&ratio<=100000000))throw Error('比例尺須介於 1:100 與 1:100,000,000');$('print-preview').disabled=true;try{report(10,'載入 PDF 元件');await Promise.all([loadPrintScript('vendor/html2canvas.min.js','html2canvas'),loadPrintScript('vendor/jspdf.umd.min.js','jspdf')]);report(45,'設定紙張比例尺');const sizes={a4:[210,297],a3:[297,420],letter:[215.9,279.4]},paper=sizes[$('print-paper').value],[pw,ph]=$('print-orientation').value==='landscape'?[paper[1],paper[0]]:paper,layout=paperLayout(pw,ph,$('print-footer').checked);if($('print-calibration').checked&&layout.mw<60)throw Error('檢查線需要至少 60 mm 圖面寬度');pdfPreview={...layout,pw,ph,ratio,footerVisible:$('print-footer').checked,calibrationEnabled:$('print-calibration').checked,calibrationUnit:state.settings.unit,calibrationPrecision:precision(state.settings.unit,3)};report(65,'沿用目前地圖標籤排列');state.settings.printLabelPositions={};state.settings.printLabelRotations={...state.settings.labelRotations};state.settings.printDistancePositions={};mountPrintPreview();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));report(100);$('print-status').textContent='請平移地圖，再點「確認範圍」調整標籤。1:'+ratio.toLocaleString()+'；列印使用 100%。'}finally{$('print-preview').disabled=false}}).catch(e=>$('print-status').textContent=e.message);
 $('print-download').onclick=()=>processing('準備 PDF',async report=>{if(!pdfPreview||!printRangeLocked||!livePrintRoot)throw Error('請先鎖定範圍');$('print-download').disabled=true;try{report(10,'擷取使用者確認的版面');const p=pdfPreview;await new Promise(r=>requestAnimationFrame(r));const canvas=await html2canvas(livePrintRoot,{scale:Math.max(2,1800/livePrintRoot.clientWidth),useCORS:true,backgroundColor:getComputedStyle(map.getContainer()).backgroundColor,onclone:doc=>{doc.querySelector('.print-calibration')?.remove();doc.querySelector('.print-range-locked')?.classList.remove('print-range-locked')}});report(80,'生成 PDF');const doc=new jspdf.jsPDF({orientation:p.pw>p.ph?'landscape':'portrait',unit:'mm',format:[p.pw,p.ph]});doc.addImage(canvas.toDataURL('image/png'),'PNG',p.x,p.y,p.mw,p.mh);drawPdfCalibration(doc,p);if(p.footerVisible){doc.setFontSize(9);doc.text('MPS | 1:'+p.ratio+' | Latitude 1 deg = 60 NM | '+new Date().toISOString(),p.x,p.y+p.mh+6)}report(95,'下載 PDF');download(doc.output('blob'),pdfTimeName(),'application/pdf');report(100)}finally{$('print-download').disabled=!printRangeLocked}}).catch(e=>$('print-status').textContent=e.message);
 const invalidateBeforeLock=invalidatePrint;invalidatePrint=function(){resetPrintLock();lockPrintButton.disabled=true;invalidateBeforeLock()};
 
@@ -1543,7 +1574,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v265（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v266（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2271,7 +2302,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v265');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v266');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3536,6 +3567,33 @@ refreshToolCaptions();
 restoreLayout();
 refreshToolCaptions();
 
+// Keep the existing print actions as the single path for toolbar and settings changes.
+const previewPrint=$('print-preview'),downloadPrint=$('print-download');
+const primaryPrint=document.createElement('button');
+primaryPrint.id='print-next';primaryPrint.className='primary';
+previewPrint.before(primaryPrint);
+previewPrint.hidden=true;downloadPrint.hidden=true;lockPrintButton.hidden=true;
+const adjustRange=document.createElement('button');
+adjustRange.textContent='重新調整範圍';adjustRange.hidden=true;
+primaryPrint.after(adjustRange);
+adjustRange.onclick=()=>lockPrintButton.click();
+function currentPrintAction(){
+ if(!pdfPreview||!livePrintRoot)return previewPrint;
+ return printRangeLocked?downloadPrint:lockPrintButton;
+}
+function syncPrintAction(){
+ const action=currentPrintAction();
+ const text=action===previewPrint?'產生預覽':action===lockPrintButton?'確認範圍':'下載 PDF';
+ if(primaryPrint.textContent!==text)primaryPrint.textContent=text;
+ const ready=action===previewPrint||(livePrintRoot.dataset.basemapReady==='true'&&livePrintRoot.dataset.spatialReady==='true');
+ const disabled=action.disabled||previewPrint.disabled||!ready;
+ if(primaryPrint.disabled!==disabled)primaryPrint.disabled=disabled;
+ adjustRange.hidden=action!==downloadPrint;
+}
+primaryPrint.onclick=()=>{syncPrintAction();if(!primaryPrint.disabled)currentPrintAction().click();};
+new MutationObserver(syncPrintAction).observe(printDialog,{subtree:true,attributes:true,attributeFilter:['open','disabled','aria-pressed','data-basemap-ready','data-spatial-ready']});
+syncPrintAction();
+
 const hoverCard=document.createElement('div');
 hoverCard.className='map-hover-card';hoverCard.hidden=true;
 hoverCard.setAttribute('role','tooltip');
@@ -3576,10 +3634,10 @@ pointerProbe.onclick=()=>{
  Object.assign(pointerCounts,initialPointerCounts);
  collapseWorkspace(true);paintPointerReport();
 };
-const paintPointerReport=frameTask(()=>{
- if(pointerReport.hidden)return;
- pointerReport.textContent=(previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v265｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
-});
+function mouseProbeSummary(){
+ return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v266｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+}
+const paintPointerReport=frameTask(()=>{if(!pointerReport.hidden)pointerReport.textContent=mouseProbeSummary();});
 if(!pointerReport.hidden)paintPointerReport();
 const reopenMap=document.createElement('a');
 reopenMap.href=location.href;reopenMap.target='_blank';reopenMap.rel='noopener';
@@ -3593,7 +3651,22 @@ function recordHoverDiag(event,state){
 const inspectPointer=document.createElement('button');
 inspectPointer.type='button';inspectPointer.textContent='鎖定平移並查看物件';
 inspectPointer.setAttribute('aria-pressed','false');
-$('settings-panel').querySelector('.section-body').append(mousePreference,inspectPointer,pointerProbe,reopenMap,mouseStatus);
+const mouseDiagnostics=document.createElement('details');
+const mouseSummary=document.createElement('summary');
+mouseSummary.textContent='輸入裝置診斷';
+const copyProbe=document.createElement('button');
+copyProbe.type='button';copyProbe.textContent='複製診斷摘要';
+const copyFeedback=document.createElement('small');
+copyFeedback.setAttribute('role','status');
+const manualCopy=document.createElement('textarea');
+manualCopy.readOnly=true;manualCopy.hidden=true;manualCopy.setAttribute('aria-label','診斷摘要');
+copyProbe.onclick=async()=>{
+ const summary=[mouseProbeSummary(),'焦點：'+(document.hasFocus()?'有':'無'),'外接滑鼠相容模式：'+(forceMouse.checked?'開':'關'),'事件測試：'+(pointerReport.hidden?'關':'開')].join('\n');
+ try{await navigator.clipboard.writeText(summary);manualCopy.hidden=true;copyFeedback.textContent='已複製診斷摘要';}
+ catch{manualCopy.value=summary;manualCopy.hidden=false;manualCopy.select();copyFeedback.textContent='請複製已選取的摘要';}
+};
+mouseDiagnostics.append(mouseSummary,inspectPointer,pointerProbe,reopenMap,mouseStatus,copyProbe,copyFeedback,manualCopy);
+$('settings-panel').querySelector('.section-body').append(mousePreference,mouseDiagnostics);
 let pointerInspection=false;
 const forceMouse=mousePreference.querySelector('input');
 refreshExternalMouse=()=>{forceMouse.checked=state.settings.externalMouseCompatibility===true;document.body.classList.toggle('mouse-mode',forceMouse.checked);};
