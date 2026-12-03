@@ -284,9 +284,9 @@ test('Google service worker leaves sibling and cross-origin requests unhandled',
 
 test('mobile mouse entry starts dwell without movement and object jitter retains the timer', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
+ const start=source.indexOf('const hoverDwellMs='),end=source.indexOf("window.connectMapMouseInput(",start);
  let timerCount=0,delay,cleared=0;
- const context=vm.createContext({performance:{now:()=>1000},pointerInspection:true,state:{settings:{}},connectedTouches:new Set(),lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},mouseStatus:{},map:{mouseEventToLatLng:()=>({lat:25,lng:121})},scheduleCursorMotion(){},scheduleCursorHeight(){},hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){cleared++},setTimeout(callback,ms){timerCount++;delay=ms;return timerCount},revealMapHover(){}});
+ const context=vm.createContext({performance:{now:()=>1000},pointerInspection:true,state:{settings:{}},connectedTouches:new Set(),lastTouchAt:-Infinity,recordHoverDiag(){},lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},mouseStatus:{},map:{mouseEventToLatLng:()=>({lat:25,lng:121})},scheduleCursorMotion(){},scheduleCursorHeight(){},hoverStart:null,hoverEvent:null,hoverLayer:null,hoverTimer:0,hideMapHover(){cleared++},setTimeout(callback,ms){timerCount++;delay=ms;return timerCount},revealMapHover(){}});
  vm.runInContext(source.slice(start,end),context);
  const element={},target={closest:selector=>selector.includes('leaflet-interactive')?element:null};
  context.queueMapHover({type:'pointerover',pointerType:'touch',pressure:.5,buttons:0,clientX:20,clientY:20,target});
@@ -300,12 +300,12 @@ test('mobile mouse entry starts dwell without movement and object jitter retains
 
 test('external mouse motion recovers from stale touch gestures and stuck map drag state', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
+ const start=source.indexOf('const hoverDwellMs='),end=source.indexOf("window.connectMapMouseInput(",start);
  let now=2000,cursorUpdates=0,heightUpdates=0,timers=0,finishedDrag=0;
  const draggable={_moving:true,finishDrag(){this._moving=false;finishedDrag++;}};
  const context=vm.createContext({
   performance:{now:()=>now},pointerInspection:false,state:{settings:{externalMouseCompatibility:true}},
-  connectedTouches:new Set([7]),lastTouchAt:1000,lastMousePointerAt:-Infinity,tool:'pan',
+  connectedTouches:new Set([7]),lastTouchAt:1000,recordHoverDiag(){},lastMousePointerAt:-Infinity,tool:'pan',
   document:{body:{classList:{add(){}}}},mouseStatus:{},
   map:{mouseEventToLatLng:()=>({lat:24.5,lng:121.2}),dragging:{_draggable:draggable}},
   scheduleCursorMotion(){cursorUpdates++;},scheduleCursorHeight(){heightUpdates++;},
@@ -331,11 +331,11 @@ test('external mouse motion recovers from stale touch gestures and stuck map dra
 
 test('fresh page accepts legacy hover while touch-generated entry just after a tap stays suppressed', () => {
  const source=fs.readFileSync(new URL('../G/workspace.js',import.meta.url),'utf8');
- const start=source.indexOf('function queueMapHover('),end=source.indexOf("window.connectMapMouseInput(",start);
+ const start=source.indexOf('const hoverDwellMs='),end=source.indexOf("window.connectMapMouseInput(",start);
  let updates=0,delay;
  const context=vm.createContext({
   performance:{now:()=>100},pointerInspection:false,state:{settings:{}},connectedTouches:new Set(),
-  lastTouchAt:-Infinity,lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},
+  lastTouchAt:-Infinity,recordHoverDiag(){},lastMousePointerAt:-Infinity,tool:'pan',document:{body:{classList:{add(){}}}},
   map:{mouseEventToLatLng:()=>({lat:0,lng:0})},scheduleCursorMotion(){updates++;},scheduleCursorHeight(){},
   mouseStatus:{},hoverTimer:0,hoverStart:null,hoverLayer:null,hoverEvent:null,
   hideMapHover(){},setTimeout(fn,ms){delay=ms;return 1;},revealMapHover(){}

@@ -2,14 +2,14 @@
 (() => {
   let receiver;
   const diagnostic = window.location && new URLSearchParams(window.location.search).has('mouseTrace');
-  let observe;
+  let observe, refreshStatus;
   if (diagnostic) {
     let pointer=0, mouse=0, mapMoves=0, lastType='無', firstError='', display, pending=false;
     function paint() {
       pending=false;
       if(!display)return;
       const focus=document.hasFocus()?'頁面有焦點':'頁面無焦點';
-      display.textContent=['輸入診斷 v264', receiver?'工作區已連接':'等待工作區', focus,
+      display.textContent=['輸入診斷 v265', receiver?'工作區已連接':'等待工作區', focus,
         '視窗指標 '+pointer+'／滑鼠 '+mouse+'／地圖內 '+mapMoves,
         '最後移動 '+lastType,firstError].filter(Boolean).join(' ｜ ');
     }
@@ -35,9 +35,9 @@
       document.body.append(display);
       paint();
     },{once:true});
-    window.connectMapMouseInput=callback=>{receiver=callback;refresh();};
+    refreshStatus=refresh;
   }
-  if (!diagnostic) window.connectMapMouseInput = callback => { receiver = callback; };
+  window.connectMapMouseInput = callback => { receiver = callback; refreshStatus?.(); };
   for (const type of ['pointerrawupdate','pointermove','pointerover','mousemove','mouseover']) {
     window.addEventListener(type, event => { observe?.(event); receiver?.(event); }, {capture:true, passive:true});
   }
