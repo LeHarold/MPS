@@ -514,3 +514,10 @@ body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
 .layer-breadcrumb #active-layer-group{max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .layer-breadcrumb #active-layer{flex:1;min-width:0;width:0;margin:0;text-overflow:ellipsis}
 .layer-breadcrumb [hidden]{display:none}
+
+.mobile-layer-switch{display:none}
+@media(max-width:720px),(pointer:coarse) and (max-height:600px){
+ header .mobile-layer-switch{display:grid;align-content:center;gap:0;width:clamp(66px,21vw,112px);margin:0;color:var(--text);font:inherit}
+ header .mobile-layer-switch>span{display:block;font-size:10px;line-height:12px}
+ header #mobile-active-layer{display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:2px;min-height:26px;line-height:1.15;text-overflow:ellipsis}
+}

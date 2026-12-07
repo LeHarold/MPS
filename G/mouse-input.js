@@ -9,7 +9,7 @@
       pending=false;
       if(!display)return;
       const focus=document.hasFocus()?'頁面有焦點':'頁面無焦點';
-      display.textContent=['輸入診斷 v267', receiver?'工作區已連接':'等待工作區', focus,
+      display.textContent=['輸入診斷 v268', receiver?'工作區已連接':'等待工作區', focus,
         '視窗指標 '+pointer+'／滑鼠 '+mouse+'／地圖內 '+mapMoves,
         '最後移動 '+lastType,firstError].filter(Boolean).join(' ｜ ');
     }
