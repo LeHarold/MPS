@@ -508,3 +508,9 @@ body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
 .map-inspection-exit[hidden]{display:none}
 .mouse-event-report{position:absolute;z-index:1100;bottom:calc(var(--map-footer-height,0px) + 44px);left:10px;max-width:calc(100% - 20px);pointer-events:none;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px}
 .mouse-event-report[hidden]{display:none}
+
+.layer-breadcrumb{display:flex;align-items:center;gap:5px;min-width:0;margin-block:4px 8px}
+.layer-breadcrumb label{display:inline-flex;align-items:center;margin:0;color:var(--muted)}
+.layer-breadcrumb #active-layer-group{max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer-breadcrumb #active-layer{flex:1;min-width:0;width:0;margin:0;text-overflow:ellipsis}
+.layer-breadcrumb [hidden]{display:none}
