@@ -182,7 +182,43 @@ $('apply-object').onclick=()=>{const found=getObject();if(!found)return;try{
 }catch(e){$('editor-feedback').textContent=e.message}};
 $('delete-object').onclick=()=>{const found=getObject();if(!found)return;snapshot();found.layer.objects=found.layer.objects.filter(o=>o.id!==selected);selected=null;$('editor-panel').hidden=true;save();renderObjects();renderLayers()};
 $('object-to-box').onclick=()=>{const found=getObject();if(found)openBox(found.object.boxVertices?.map(v=>v.position)||found.object.points,found.object.name,found.object.boxVertices?.map(v=>v.name))};
-for(const id of ['active-layer','mobile-active-layer'])$(id).onchange=event=>{state.activeLayerId=event.currentTarget.value;save();renderLayers()};
+function showEditingLayer(){
+ const list=$('layer-list'),panel=$('layers-panel');
+ const row=[...list.querySelectorAll('.layer-entry')].find(item=>item.dataset.layerId===state.activeLayerId);
+ if(!row)return;
+ collapseWorkspace(false);
+ for(let ancestor=panel;ancestor;ancestor=ancestor.parentElement){
+  if(ancestor.tagName==='DETAILS')ancestor.open=true;
+ }
+ const group=row.closest('.layer-ui-group'),details=row.querySelector(':scope > details');
+ for(const item of list.querySelectorAll('.layer-ui-group,.layer-entry > details')){
+  item.open=item===group||item===details;
+ }
+ row.querySelector('.layer-object-scroll').scrollTop=0;
+ requestAnimationFrame(()=>{
+  if(!row.isConnected)return;
+  const nested=row.closest('.layer-group-scroll');
+  for(const container of [nested,list].filter(Boolean)){
+   const target=container===list&&group?group:row;
+   container.style.setProperty('--layer-scroll-tail','0px');
+   const top=target.getBoundingClientRect().top-container.getBoundingClientRect().top+container.scrollTop-container.clientTop;
+   if(top>0){
+    const limit=parseFloat(getComputedStyle(container).maxHeight)||container.clientHeight;
+    const tail=Math.max(0,Math.ceil(top+limit-container.scrollHeight));
+    container.style.setProperty('--layer-scroll-tail',tail+'px');
+    container.scrollTop=top;
+   }
+  }
+  list.scrollIntoView({block:'nearest'});
+ });
+}
+for(const id of ['active-layer','mobile-active-layer']){
+ const picker=$(id);
+ picker.onchange=()=>{
+  state.activeLayerId=picker.value;save();renderLayers();showEditingLayer();
+ };
+ picker.addEventListener('click',showEditingLayer);
+}
 $('new-layer').onclick=()=>{snapshot();const layer={id:uid(),name:'標繪圖層 '+(state.layers.length+1),visible:true,objects:[]};state.layers.push(layer);state.activeLayerId=layer.id;save('已建立新圖層');renderLayers();$('layer-name').focus();$('layer-name').select()};
 $('duplicate-layer').onclick=()=>{snapshot();const layer=duplicateLayer(activeLayer(),uid(),uid);state.layers.push(layer);state.activeLayerId=layer.id;save('已建立獨立圖層副本');renderObjects();renderLayers()};
 $('save-layer').onclick=()=>{const name=$('layer-name').value.trim();if(!name)return toast('請輸入圖層名稱');snapshot();activeLayer().name=name;save('圖層已儲存於此裝置');renderLayers()};
@@ -1603,7 +1639,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v268（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v269（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2331,7 +2367,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v268');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v269');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3664,7 +3700,7 @@ pointerProbe.onclick=()=>{
  collapseWorkspace(true);paintPointerReport();
 };
 function mouseProbeSummary(){
- return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v268｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v269｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 }
 const paintPointerReport=frameTask(()=>{if(!pointerReport.hidden)pointerReport.textContent=mouseProbeSummary();});
 if(!pointerReport.hidden)paintPointerReport();
