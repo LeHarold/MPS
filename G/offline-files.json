@@ -87,5 +87,8 @@
   "workspace.js",
   "world.json",
   "review-tools.mjs",
-  "planning-ui.mjs"
+  "planning-ui.mjs",
+  "vendor/mgrs.esm.js",
+  "vendor/mgrs.LICENSE",
+  "mobile-tools.mjs"
 ]

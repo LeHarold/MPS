@@ -107,7 +107,7 @@ export function writeGPX(objects,escapeXML){
  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="MPS">'+waypoints.join('')+tracks.join('')+'</gpx>';
 }
 
-export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF}){
+export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF,appendNote}){
  const byId=id=>document.getElementById(id),toolbar=document.querySelector('.toolbar');
  function tool(id,title,icon,action){
   const button=document.createElement('button');
@@ -162,7 +162,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
  };
  const openJourney=(points,previousSpeed='')=>{
   const dialog=document.createElement('dialog');
-  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>巡航地速（KT） <input type="number" min="1" step="any" inputmode="decimal"></label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
+  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="time"></label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
   const speed=dialog.querySelector('input'),summary=dialog.querySelector('p'),list=dialog.querySelector('ol');
   const reference=settings().rulerNorthReference==='true'?'true':'magnetic',suffix=reference==='true'?'T':'M';
   let total=0;const legs=[];
@@ -175,18 +175,37 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
    legs.push({row,heading,metres:leg.metres,distance:formatDistance(leg.metres),minutes:null});
    list.append(row);
   }
-  const paint=()=>{
-   const knots=speed.valueAsNumber,minutes=Number.isFinite(knots)&&knots>=1?Math.round(total/1852/knots*60):null;
+  const unit=dialog.querySelector('[data-unit]'),wind=dialog.querySelector('[data-wind]'),from=dialog.querySelector('[data-from]'),departure=dialog.querySelector('[data-time]');
+  departure.value=new Date().toISOString().slice(11,16);
+  let parameters='';
+  function paint(){
+   const factor=unit.value==='kt'?1:1.852;
+   const tas=speed.valueAsNumber/factor,windSpeed=wind.valueAsNumber/factor,direction=from.valueAsNumber;
+   const startTime=departure.valueAsNumber/60000;
+   let elapsed=0;
+   parameters='TAS '+speed.value+' '+unit.value+' / Wind '+from.value+'T '+wind.value+' '+unit.value+' / '+departure.value+'Z';
    legs.forEach((leg,i)=>{
-    leg.minutes=minutes===null?null:Math.round(leg.metres/1852/knots*60);
-    leg.row.textContent=(i+1)+' → '+(i+2)+'　'+leg.heading+'　'+leg.distance+(leg.minutes===null?'':'　'+leg.minutes+' 分鐘');
+    const a={lat:points[i][0],lng:points[i][1]},b={lat:points[i+1][0],lng:points[i+1][1]};
+    const track=navigationReadout(a,b,'true').forward,magnetic=navigationReadout(a,b,'magnetic').forward;
+    const plan=windLeg(tas,windSpeed,direction,track,magnetic,leg.metres);
+    leg.minutes=plan?Math.round(plan.minutes):null;
+    elapsed=plan?elapsed+plan.minutes:NaN;
+    const eta=Math.round(startTime+elapsed);
+    const time=Number.isFinite(eta)?new Date(eta*60000).toISOString().slice(11,16)+'Z'+(eta>=1440?' +'+Math.floor(eta/1440)+'d':''):'—';
+    leg.nav=plan?'WCA '+plan.wca.toFixed(1)+' / MH '+plan.heading+' / GS '+plan.gs.toFixed(1)+' kt / ETA '+time:'';
+    leg.row.textContent=(i+1)+' → '+(i+2)+'　'+leg.heading+'　'+leg.distance+(plan?'　ETE '+leg.minutes+' min　'+leg.nav:'');
    });
-   summary.textContent='總距離 '+formatDistance(total)+(minutes===null?'':'　預估航行時間 '+Math.floor(minutes/60)+' 小時 '+minutes%60+' 分鐘');
+   summary.textContent='總距離 '+formatDistance(total)+(Number.isFinite(elapsed)?'　總耗時 '+Math.round(elapsed)+' 分鐘':speed.value?'　請檢查風向、風速與空速，部分航段無法維持航跡。':'　輸入真空速計算時間');
+  }
+  dialog.addEventListener('input',paint);paint();
+  dialog.querySelector('[data-note]').onclick=()=>{
+   const status=dialog.querySelector('[data-status]');
+   try{appendNote([parameters,summary.textContent,...legs.map(l=>l.row.textContent)].join('\n'));status.textContent='已加入離線筆記板';}
+   catch(error){status.textContent=error.message;}
   };
-  speed.oninput=paint;paint();
   dialog.querySelector('[data-save]').onclick=()=>{saveJourney(points);dialog.close();};
   dialog.querySelector('[data-edit]').onclick=()=>{dialog.close();editJourney(points,next=>openJourney(next,speed.value));};
-  for(const [key,action] of [['xlsx',()=>journeyExcel(points)],['pdf',()=>journeyPDF(points,legs,speed.valueAsNumber>=1?speed.valueAsNumber:null)]]){
+  for(const [key,action] of [['xlsx',()=>journeyExcel(points)],['pdf',()=>journeyPDF(points,legs,parameters)]]){
    const button=dialog.querySelector('[data-'+key+']'),status=dialog.querySelector('[data-status]');
    button.onclick=async()=>{button.disabled=true;status.textContent='正在產生檔案…';try{await action();status.textContent='已產生檔案';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};
   }
@@ -194,4 +213,17 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   document.body.append(dialog);dialog.showModal();
  };
  return openJourney;
+}
+
+export function windLeg(tas,wind,direction,track,magnetic,metres){
+ if(![tas,wind,direction,track,metres].every(Number.isFinite)||tas<=0||wind<0||direction<0||direction>360)return null;
+ const angle=(direction-track)*Math.PI/180;
+ const crosswind=wind*Math.sin(angle);
+ if(Math.abs(crosswind)>=tas)return null;
+ const correction=Math.asin(crosswind/tas);
+ const gs=tas*Math.cos(correction)-wind*Math.cos(angle);
+ if(gs<=0.001)return null;
+ const wca=correction*180/Math.PI;
+ const heading=magnetic===null?'N/A':String(Math.round(magnetic+wca+360)%360).padStart(3,'0');
+ return {wca,heading,gs,minutes:metres/1852/gs*60};
 }

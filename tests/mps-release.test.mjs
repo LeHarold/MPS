@@ -408,3 +408,21 @@ test('mouse input leaves map touch sequences available to gesture handlers', () 
  }
  assert.deepEqual(received,types);
 });
+
+test('coordinate paste supports aviation, decimal, DMS and MGRS with bounds checks',async()=>{
+ const {parsePair}=await import('../G/mobile-tools.mjs');
+ assert.deepEqual(parsePair('2502N12134E'),[25+2/60,121+34/60,0]);
+ assert.deepEqual(parsePair('25°30′00″N, 121°15′00″E'),parsePair('25.5,121.25'));
+ const [lat,lon]=parsePair('31U DQ 48251 11932');
+ assert.ok(Math.abs(lat-48.8582)<0.0001&&Math.abs(lon-2.2945)<0.0001);
+ for(const bad of ['00UDQ4825111932','61UDQ4825111932','91,0','25,181'])assert.throws(()=>parsePair(bad));
+});
+
+test('navlog handles calm, headwind, crosswind, missing declination and impossible legs',async()=>{
+ const {windLeg}=await import('../G/review-tools.mjs');
+ assert.equal(windLeg(100,0,0,0,null,185200).heading,'N/A');
+ assert.deepEqual(windLeg(120,20,0,0,0,185200),{gs:100,wca:0,heading:'000',minutes:60});
+ assert.equal(windLeg(100,50,90,0,350,185200).heading,'020');
+ assert.equal(windLeg(100,101,90,0,0,185200),null);
+ assert.equal(windLeg(100,110,0,0,0,185200),null);
+});

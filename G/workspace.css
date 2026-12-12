@@ -3,7 +3,7 @@
 @media(max-width:720px){header{min-height:56px;flex-wrap:wrap;padding:6px 8px}.toolbar{gap:2px;flex-wrap:nowrap}.icon-button{width:32px;height:34px;font-size:21px}.toolbar i{height:18px}.header-status{display:none}main{height:calc(100dvh - 56px)}aside{width:280px}.workspace-heading{padding:16px 12px}summary{padding:13px 12px}.section-body{padding:0 12px 15px}.bottom{padding:10px 12px}.bottom strong{font-size:10px}#drawing-status{display:none}.map-hint{font-size:10px;padding:8px;bottom:82px}.popover{left:auto;right:-105px}.popover::before{left:auto;right:115px}.map-caption{font-size:10px;left:10px;top:10px;padding:8px}.north{right:12px;top:10px}}
 @media(max-width:480px){.toolbar{gap:0}.icon-button{width:30px;height:33px;font-size:20px}.toolbar i{margin:0}.color-button{width:30px;height:30px}.color-button input{width:25px;height:24px}aside{width:245px}.map-wrap:has(+none){display:block}.bottom strong{font-size:9px}.bottom{padding:10px 7px}.map-hint{left:8px;right:8px;max-width:calc(100% - 16px);bottom:86px}.popover{right:-95px;width:245px}.map-caption{letter-spacing:0}.row{gap:5px}}
 .waypoint-group{border-top:1px solid #2b4351;margin-top:12px;padding-top:3px}.waypoint-group>details{border:0}.waypoint-group>details>summary{padding:8px 0;background:transparent;font-size:11px}.waypoint-group>details{max-height:380px;overflow:auto}.waypoint-entry{display:flex;gap:7px;padding:5px 0;border-top:1px solid #263f4c}.waypoint-entry>input{margin-top:10px}.waypoint-entry details{border:0;flex:1;min-width:0}.waypoint-entry summary{font-size:11px;padding:5px;background:none}.coordinate-axis{position:absolute;z-index:475;pointer-events:none;color:#bdd7da;font:10px monospace}.longitude-axis{height:28px;left:0;right:0;bottom:65px;background:#102430df;border-top:1px solid #345260}.latitude-axis{width:95px;top:0;bottom:93px;background:linear-gradient(90deg,#102430e8,#102430c9 80%,transparent)}.axis-label{position:absolute;white-space:nowrap}.longitude-label{top:7px;transform:translateX(-50%)}.longitude-label:before{content:"";position:absolute;left:50%;top:-7px;height:5px;border-left:1px solid #89b6bc}.latitude-label{left:5px;transform:translateY(-50%)}.latitude-label:before{content:"";position:absolute;right:-8px;top:50%;width:5px;border-top:1px solid #89b6bc}.leaflet-bottom{bottom:96px}@media(max-width:720px){.coordinate-axis{font-size:9px}.latitude-axis{width:87px}}
-.color-popover{width:270px;max-height:70vh;overflow:auto}.popover .color-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.popover button.swatch{display:block;width:35px;height:35px;min-width:0;border:2px solid #63818b;border-radius:6px;margin:0;padding:0;background:var(--swatch);position:relative}.popover button.swatch.selected{outline:2px solid #b6ffdd;outline-offset:2px}.popover button.swatch.selected:after{content:"✓";font-size:15px;color:white;text-shadow:0 1px 3px black;position:absolute;left:9px;top:5px}.popover button.empty-swatch{border:2px dashed #85a5b1;background:transparent;color:#c4d8dd;font-size:23px}.popover #store-custom-color{font-size:12px;padding:9px;border:1px solid #537c70;display:block;text-align:center;margin-top:8px;background:#254b40}.popover #drawing-color{width:100%;height:40px}.color-popover p{margin-bottom:4px}.popover #custom-color-editor{border-top:1px solid #3a5663;padding-top:8px}#color-menu-button{font-size:28px}
+.color-popover{width:270px;max-height:70dvh;overflow:auto}.popover .color-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0}.popover button.swatch{display:block;width:35px;height:35px;min-width:0;border:2px solid #63818b;border-radius:6px;margin:0;padding:0;background:var(--swatch);position:relative}.popover button.swatch.selected{outline:2px solid #b6ffdd;outline-offset:2px}.popover button.swatch.selected:after{content:"✓";font-size:15px;color:white;text-shadow:0 1px 3px black;position:absolute;left:9px;top:5px}.popover button.empty-swatch{border:2px dashed #85a5b1;background:transparent;color:#c4d8dd;font-size:23px}.popover #store-custom-color{font-size:12px;padding:9px;border:1px solid #537c70;display:block;text-align:center;margin-top:8px;background:#254b40}.popover #drawing-color{width:100%;height:40px}.color-popover p{margin-bottom:4px}.popover #custom-color-editor{border-top:1px solid #3a5663;padding-top:8px}#color-menu-button{font-size:28px}
 body{overflow:hidden}@media(max-width:720px){#color-menu{position:fixed;left:auto;right:10px;top:55px;width:270px;max-width:calc(100vw - 20px)}#color-menu:before{right:72px}}@media(max-width:480px){.icon-button{width:28px}}
 .latitude-axis{background:transparent}.latitude-label{color:#dbf6ef;text-shadow:0 1px 2px #06151c,1px 0 2px #06151c,-1px 0 2px #06151c}.latitude-label:before{border-color:#b6dcd8}
 .longitude-axis{background:transparent;border-top-color:#769e9f66}.longitude-label{color:#dbf6ef;text-shadow:0 1px 2px #06151c,1px 0 2px #06151c,-1px 0 2px #06151c}.longitude-label:before{border-color:#b6dcd8}
@@ -524,3 +524,27 @@ body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
 }
 #layer-list::after,.layer-group-scroll::after{content:"";display:block;height:var(--layer-scroll-tail,0px)}
 #layer-list,.layer-group-scroll{--layer-scroll-tail:0px}
+
+dialog select,#workspace select:not([multiple]),.scratchpad-panel select{
+ appearance:none;box-sizing:border-box;max-width:100%;min-width:0;
+ padding-right:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+ background-position:right 14px center,right 9px center;background-size:5px 5px;background-repeat:no-repeat;
+}
+dialog select:not([multiple]){height:38px;line-height:normal;padding-block:4px}
+header .unit-layer-stack #mobile-active-layer{max-width:100%;overflow:hidden}
+.layout-order-dialog{padding-inline-end:18px;scrollbar-gutter:stable}
+.layout-order-row{padding-right:5px;box-sizing:border-box;min-width:0}
+.layout-order-row input,.layout-order-row select{min-width:0;width:100%;box-sizing:border-box}
+#files-panel fieldset label:has([aria-label="圖層格式"]),#workspace fieldset label:has([aria-label="點名稱"]){display:grid;grid-template-columns:minmax(0,1fr);white-space:nowrap}
+#workspace .dms-input-row[hidden],#workspace label[hidden],.mobile-drawing-actions[hidden]{display:none!important}
+#workspace textarea{width:100%;box-sizing:border-box}
+body.plotting-map .map-wrap :is(.instrument,.navigation-ruler,.instrument *,.navigation-ruler *){pointer-events:none!important}
+#map .leaflet-bottom.leaflet-right{bottom:calc(65px + env(safe-area-inset-bottom,0px))}
+html.night-red{background:#000;filter:grayscale(1) sepia(1) saturate(6) hue-rotate(315deg) brightness(.65)}
+html.night-red body{--bg:#050000;--panel:#190404;--text:#ffb6a0}
+@media(max-height:500px){
+ header>#workspace-toggle{flex:0 0 42px;min-width:42px}
+ .toolbar #workspace-toggle{position:sticky;left:0;z-index:10;background:var(--panel)}
+ .mobile-drawing-actions:not([hidden]){display:flex;position:absolute;bottom:55px;left:50%;transform:translateX(-50%);z-index:860;white-space:nowrap}
+}
