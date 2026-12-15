@@ -90,5 +90,6 @@
   "planning-ui.mjs",
   "vendor/mgrs.esm.js",
   "vendor/mgrs.LICENSE",
-  "mobile-tools.mjs"
+  "mobile-tools.mjs",
+  "mission-extras.mjs"
 ]

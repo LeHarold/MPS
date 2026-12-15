@@ -563,3 +563,8 @@ header select[aria-label="工具列版面"]{width:65px;flex:0 0 65px;font-size:1
 
 @media(min-width:1150px){header .toolbar>:is(button.icon-button,details.layout-group,.tool-dropdown),header .toolbar .icon-button{min-width:37px!important;width:37px!important;flex:0 0 37px!important}}
 @media(max-width:900px){header select[aria-label="工具列版面"]{order:2;flex-basis:57px;font-size:12px}}
+
+.mission-glyph{color:white;text-shadow:0 1px 2px black;text-align:center;line-height:24px;font-size:17px;pointer-events:none} .leaflet-popup pre{font:11px/1.6 monospace;white-space:pre-wrap}
+
+.watch-mode .toolbar details.layout-group:has([data-tool="free"]),.watch-mode .toolbar>[data-tool="point"]{display:none!important}
+.watch-mode [data-location-status],.watch-mode #position{font-size:1rem;font-weight:650}

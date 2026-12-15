@@ -426,3 +426,27 @@ test('navlog handles calm, headwind, crosswind, missing declination and impossib
  assert.equal(windLeg(100,101,90,0,0,185200),null);
  assert.equal(windLeg(100,110,0,0,0,185200),null);
 });
+
+import {meeting,daylight,csvPoints,edgeDistance} from '../G/mission-extras.mjs';
+test('CSV reads quoted notes, rejects invalid rows before import',()=>{
+ assert.equal(csvPoints('名稱,緯度,經度,備註\n甲,25,121,"b,c"')[0].description,'b,c');
+ assert.throws(()=>csvPoints('a,25,121\nb,,130'));
+ assert.throws(()=>csvPoints('a,91,180'));
+});
+test('civil twilight brackets sunrise and sunset, polar night has no sunrise',()=>{
+ const t=daylight(0,0,'2026-03-20');
+ assert.ok(t[0]<t[1]&&t[1]<t[2]&&t[2]<t[3]);
+ assert.equal(t[1].getUTCHours(),6);
+ assert.equal(daylight(85,0,'2026-12-20')[1],null);
+});
+test('short range CPA distinguishes future crossing and divergence',()=>{
+ const a={position:[0,0],speedKnots:60,heading:90},b={position:[0,1],speedKnots:60,heading:270};
+ assert.ok(meeting(a,b).nm<.001);
+ assert.equal(meeting(a,b).hours,.5);
+ assert.equal(meeting({...a,heading:270},{...b,heading:90}).hours,0);
+});
+test('date line polygon has signed boundary distance',()=>{
+ const area=[[-1,179],[1,179],[1,-179],[-1,-179]];
+ assert.equal(edgeDistance([0,180],area),-60);
+ assert.equal(edgeDistance([0,-178],area),60);
+});

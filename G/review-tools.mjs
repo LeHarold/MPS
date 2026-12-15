@@ -107,7 +107,7 @@ export function writeGPX(objects,escapeXML){
  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="MPS">'+waypoints.join('')+tracks.join('')+'</gpx>';
 }
 
-export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF,appendNote}){
+export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF,exportBrief,appendNote}){
  const byId=id=>document.getElementById(id),toolbar=document.querySelector('.toolbar');
  function tool(id,title,icon,action){
   const button=document.createElement('button');
@@ -162,7 +162,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
  };
  const openJourney=(points,previousSpeed='')=>{
   const dialog=document.createElement('dialog');
-  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">Z</label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
+  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">Z</label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button><button type="button" data-brief>完整簡報 PDF</button></div><small data-status role="status"></small>';
   const speed=dialog.querySelector('input'),summary=dialog.querySelector('p'),list=dialog.querySelector('ol');
   const reference=settings().rulerNorthReference==='true'?'true':'magnetic',suffix=reference==='true'?'T':'M';
   let total=0;const legs=[];
@@ -205,7 +205,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   };
   dialog.querySelector('[data-save]').onclick=()=>{saveJourney(points);dialog.close();};
   dialog.querySelector('[data-edit]').onclick=()=>{dialog.close();editJourney(points,next=>openJourney(next,speed.value));};
-  for(const [key,action] of [['xlsx',()=>journeyExcel(points)],['pdf',()=>journeyPDF(points,legs,parameters)]]){
+  for(const [key,action] of [['brief',()=>exportBrief(points,[parameters,summary.textContent,...legs.map(l=>l.row.textContent)])],['xlsx',()=>journeyExcel(points)],['pdf',()=>journeyPDF(points,legs,parameters)]]){
    const button=dialog.querySelector('[data-'+key+']'),status=dialog.querySelector('[data-status]');
    button.onclick=async()=>{button.disabled=true;status.textContent='正在產生檔案…';try{await action();status.textContent='已產生檔案';}catch(error){status.textContent=error.message;}finally{button.disabled=false;}};
   }
