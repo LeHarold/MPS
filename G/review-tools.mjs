@@ -162,7 +162,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
  };
  const openJourney=(points,previousSpeed='')=>{
   const dialog=document.createElement('dialog');
-  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="time"></label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
+  dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">Z</label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button></div><small data-status role="status"></small>';
   const speed=dialog.querySelector('input'),summary=dialog.querySelector('p'),list=dialog.querySelector('ol');
   const reference=settings().rulerNorthReference==='true'?'true':'magnetic',suffix=reference==='true'?'T':'M';
   let total=0;const legs=[];
@@ -176,14 +176,14 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
    list.append(row);
   }
   const unit=dialog.querySelector('[data-unit]'),wind=dialog.querySelector('[data-wind]'),from=dialog.querySelector('[data-from]'),departure=dialog.querySelector('[data-time]');
-  departure.value=new Date().toISOString().slice(11,16);
+  departure.oninput=()=>{const v=departure.value.replace(/\D/g,'').slice(0,4);departure.value=v.length>2?v.slice(0,2)+':'+v:v};departure.value=new Date().toISOString().slice(11,16);
   let parameters='';
   function paint(){
    const factor=unit.value==='kt'?1:1.852;
    const tas=speed.valueAsNumber/factor,windSpeed=wind.valueAsNumber/factor,direction=from.valueAsNumber;
-   const startTime=departure.valueAsNumber/60000;
+   const startTime=departure.validity.valid&&departure.value?Number(departure.value.slice(0,2))*60+Number(departure.value.slice(3)):NaN;
    let elapsed=0;
-   parameters='TAS '+speed.value+' '+unit.value+' / Wind '+from.value+'T '+wind.value+' '+unit.value+' / '+departure.value+'Z';
+   departure.setAttribute('aria-invalid',String(!Number.isFinite(startTime)));parameters='TAS '+speed.value+' '+unit.value+' / Wind '+from.value+'T '+wind.value+' '+unit.value+' / '+(Number.isFinite(startTime)?departure.value+'Z':'請輸入 HH:MM');
    legs.forEach((leg,i)=>{
     const a={lat:points[i][0],lng:points[i][1]},b={lat:points[i+1][0],lng:points[i+1][1]};
     const track=navigationReadout(a,b,'true').forward,magnetic=navigationReadout(a,b,'magnetic').forward;

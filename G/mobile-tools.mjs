@@ -70,6 +70,8 @@ export function airportWeather(root,id){
   }));
   out.textContent=reports.join('\n\n')+'\n來源 MET Norway · 報文時間為 UTC';
   button.disabled=false;
+  const popup=root.closest('.leaflet-popup');
+  if(popup)requestAnimationFrame(()=>{const host=popup.closest('.leaflet-container');if(!host)return;const dy=popup.getBoundingClientRect().top-host.getBoundingClientRect().top-12;if(dy<0)root.dispatchEvent(new CustomEvent('weather-resize',{bubbles:true,detail:dy}))});
  };
 }
 
