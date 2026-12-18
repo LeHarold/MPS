@@ -55,13 +55,15 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
   .headline-typed{max-width:100%;animation:none;clip-path:none;-webkit-clip-path:none}
 }
 #terrain-practice{margin-block:20px 46px}#terrain-practice .guide-cards{grid-template-columns:1fr}.practice-lesson{scroll-margin-top:4px}.practice-result{margin:0;padding:12px;border-radius:8px;background:#e5eddf;color:#173a31}.practice-result div{font-size:1.5rem;font-weight:750}.practice-result figcaption,.practice-note{font-size:.9rem}.practice-wedge{display:inline-block;width:3rem;background:#9ed29d;clip-path:polygon(0 50%,82% 0,100% 50%,82% 100%)}.practice-band{display:inline-block;padding:0 .45rem;background:#9ed29d;border-radius:3px}
+#release-v273{margin-block:24px}.practice-video{display:block;width:100%;aspect-ratio:4/3;background:#102521;border-radius:8px}.practice-seek{font:inherit;text-align:start;color:#173a31;background:#e5eddf;padding:8px 12px;min-height:44px;border:1px solid #9db7a6;border-radius:7px;cursor:pointer}.practice-seek[aria-current=step]{background:#173a31;color:white}
+.practice-demo{margin:14px 0 4px}.practice-demo figcaption{font-size:.9rem;margin-block:6px}.practice-demo figcaption a{margin-inline-start:.6em}.practice-seek{width:100%;line-height:1.5}.practice-seek:focus-visible{outline:2px solid #2c7856;outline-offset:2px}
 </style>
 </head>
 <body>
 <header><nav class="wrap" aria-label="主選單"><a class="brand" href="./"><img src="../icon.svg" alt="">MPS</a><a href="#features">功能</a><a href="#demo">互動地圖</a><a href="#faq">常見問題</a><a href="#feedback">意見回饋</a><a class="button" href="../G/">開啟 MPS</a></nav></header>
 <main class="wrap">
 <section class="hero guide" aria-labelledby="headline">
-<div><span class="kicker">MPS 操作指南</span><h1 id="headline"><span class="headline-typed">從MPS來完成一趟任務</span></h1><p class="lede">定位、量測與輸出，跟著實際畫面完成第一趟任務。<br><a class="release-link" href="#release-v264">查看 v264 更新功能</a></p><div class="actions"><a class="button" href="#measure">看兩點測距示範</a><a class="button secondary" href="../G/">開啟完整 MPS</a></div><nav class="hero-task" aria-label="新手任務步驟"><a href="#search"><span aria-hidden="true">1</span>定位</a><a href="#measure"><span aria-hidden="true">2</span>測距</a><a href="#print"><span aria-hidden="true">3</span>匯出</a></nav></div>
+<div><span class="kicker">MPS 操作指南</span><h1 id="headline"><span class="headline-typed">從MPS來完成一趟任務</span></h1><p class="lede">定位、量測與輸出，跟著實際畫面完成第一趟任務。<br><a class="release-link" href="#release-v273">查看 v273 更新功能</a></p><div class="actions"><a class="button" href="#measure">看兩點測距示範</a><a class="button secondary" href="../G/">開啟完整 MPS</a></div><nav class="hero-task" aria-label="新手任務步驟"><a href="#search"><span aria-hidden="true">1</span>定位</a><a href="#measure"><span aria-hidden="true">2</span>測距</a><a href="#print"><span aria-hidden="true">3</span>匯出</a></nav></div>
 </section>
 <div class="mission-strip"><div class="mission-window" aria-label="快速導覽"><div class="mission-track"><div class="mission-links"><a href="#measure">兩點測距</a><a href="#visual-straight">刻度直尺</a><a href="#draw">區域標繪</a><a href="#traffic">即時資料與輸出</a><a href="#feedback">意見回饋</a></div><div class="mission-links" aria-hidden="true"><a tabindex="-1" href="#measure">兩點測距</a><a tabindex="-1" href="#visual-straight">刻度直尺</a><a tabindex="-1" href="#draw">區域標繪</a><a tabindex="-1" href="#traffic">即時資料與輸出</a><a tabindex="-1" href="#feedback">意見回饋</a></div></div></div><button type="button" id="motion-toggle" aria-pressed="false">暫停跑馬燈</button></div>
 <p class="mission-swipe">左右滑動查看更多快速連結</p>
@@ -69,6 +71,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 <div class="starter-heading"><h2 id="starter-title">新手任務：定位、測距、匯出</h2><p>用一組座標開始，量出兩點距離，再把結果存成 PDF。</p></div>
 <ol class="starter-grid"><li><a href="#search"><span class="starter-num">1</span><img src="media/09-coordinate-search.jpg" width="978" height="909" alt="" loading="lazy" decoding="async"><strong>我要定位</strong><span>從搜尋框輸入座標，再點搜尋結果，讓地圖移到指定位置。</span></a></li><li><a href="#measure"><span class="starter-num">2</span><img src="media/04-tape-distance.jpg" width="978" height="909" alt="" loading="lazy" decoding="async"><strong>我要測距</strong><span>選鐵捲尺，依序點起點和終點，在地圖線段上讀取距離。</span></a></li><li><a href="#print"><span class="starter-num">3</span><img src="media/15-print.jpg" width="978" height="909" alt="" loading="lazy" decoding="async"><strong>我要輸出</strong><span>開啟列印／PDF，預覽並確認範圍，然後下載 PDF。</span></a></li></ol>
 </section>
+<section id="release-v273" class="recent-tools ordered-group" aria-labelledby="release-v273-title"><h2 id="release-v273-title">MPS v273 更新功能</h2><nav class="guide-jumps" aria-label="v273 更新功能"><a href="#v273-toolbar">依工作切換工具列</a><a href="#v273-coordinates">貼上不同格式的座標</a><a href="#v273-mobile">手機縮放與夜間顯示</a><a href="#v273-projects">切換任務專案與匯入 CSV</a><a href="#v273-info">日照資訊、標記圖示與接近提醒</a><a href="#v273-protractor">調整量角器直徑</a><a href="#terrain-practice">三個工具的示範</a></nav><div class="guide-cards"><article id="v273-toolbar"><h3>依工作切換工具列</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>上方工具列旁 → 工具列版面</span></p><p>可選精簡、規劃、航行、簡報或自訂。規劃會展開繪圖和緩衝區工具。航行會展開多段測距、離線地形剖面與準星落點。其餘工具可從對應群組開啟。</p></article><article id="v273-coordinates"><h3>貼上不同格式的座標</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>側欄 ☰ → 座標標點或座標區域 → 貼上座標</span></p><p>可貼上十進位、度分秒、緊湊格式或 MGRS。建立座標區域時每行放一點。按「填入座標」後核對欄位，再定位、標點或建立區域。</p></article><article id="v273-mobile"><h3>手機縮放與夜間顯示</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>側欄 ☰ → 設定 → 地圖操作與顯示</span></p><p>勾選「顯示地圖縮放按鈕」，可直接在地圖上操作。需要降低畫面亮度時，可開啟「夜間暗紅模式」。</p></article><article id="v273-projects"><h3>切換任務專案與匯入 CSV</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>側欄 ☰ → 任務專案／檔案與備份</span></p><p>在「任務專案」新增、切換專案，或使用配對傳送。CSV 匯入位於「檔案與備份」，依名稱、緯度、經度、備註準備十進位資料。確認後會建立新圖層。</p></article><article id="v273-info"><h3>日照資訊、標記圖示與接近提醒</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>點位資訊／修訂詳細資料／側欄的接近提醒與會遇試算</span></p><p>在點位資訊展開「日出日落與民用晨昏」，選日期查看結果。編輯自己的標記時可選圖示。本機 GPS 圍籬可在接近提醒面板設定，會遇試算可用即時載具資訊卡中的位置，結果僅供參考。</p></article><article id="v273-protractor"><h3>調整量角器直徑</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>尺規工具 → 圓形量角器／側欄 → 尺規設定</span></p><p>開啟量角器後，可用雙指張合，在量角器上滾動滑鼠滾輪，或在尺規設定拖曳「量角器直徑」滑桿。按「適合畫面」可把尺面調成目前視窗容得下的大小。縮放底圖時，量角器仍維持設定的畫面直徑。</p></article></div></section>
 <section id="release-v264" aria-labelledby="release-v264-title" class="recent-tools ordered-group">
 <h2 id="release-v264-title">MPS v264 更新功能</h2>
 <p>新版加入全球歷史航路與亞洲離線底圖，並補上多段測距、離線筆記和外接滑鼠工具。</p>
@@ -162,9 +165,12 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 <p>在台灣中部畫一條短線。用同一條線查看地形剖面、建立緩衝區，再用起點的標記畫扇形。開始前，到「我的圖層」建立「練習」圖層並設為目前編輯圖層。</p>
 <nav class="guide-jumps" aria-label="三個練習捷徑"><a href="#practice-profile">離線地形剖面</a><a href="#practice-sector">扇形</a><a href="#practice-buffer">線段緩衝區</a><a href="#demo">開啟頁內 MPS</a></nav>
 <div class="guide-cards">
-<article id="practice-profile" class="practice-lesson"><h3>1. 看離線地形剖面</h3><figure class="practice-result"><div aria-hidden="true">▁▂▃▅▇▅▃▂</div><figcaption>結果示意</figcaption></figure><ol class="tool-steps"><li>連線把地圖移到台灣中部。點 <strong>☰ → 離線地形高度</strong>，選「目前地圖範圍」下載，等側欄列出已下載區域。</li><li>在下載範圍內，用 <strong>繪製線段</strong> 點兩處，再按 ✓ 完成。切回「平移／選取」，點選剛畫好的線。</li><li>在工具列開 <strong>離線地形剖面</strong>。由左到右讀取起點到終點的地勢，並查看最高採樣點、總距離與缺值點數。</li><li>試填預計高度 <strong>2000 m</strong>、高差提示門檻 <strong>300 m</strong>。如果畫面使用英尺，可試填 6500 ft、1000 ft。低於門檻的採樣區段會標紅。</li></ol><p class="practice-note">顯示缺值或沒有高程時，回到「離線地形高度」，確認下載範圍涵蓋整條線。範例數字供練習讀圖。</p></article>
-<article id="practice-sector" class="practice-lesson"><h3>2. 畫一塊朝東的扇形</h3><figure class="practice-result"><div aria-hidden="true"><span class="practice-wedge">●</span> 東</div><figcaption>結果示意</figcaption></figure><ol class="tool-steps"><li>點 <strong>新增標記</strong>，在線段起點附近放一個點。切回「平移／選取」，單點標記開啟點位資訊。</li><li>點 <strong>建立距離環</strong>。單位為 NM 時，半徑填 <strong>2</strong>，起方位填 <strong>45</strong>，終方位填 <strong>135</strong>，再按「建立」。</li><li>回到地圖，找以標記為尖端、朝東張開的扇形。方位從正北 0°T 開始順時針計算。</li></ol><p class="practice-note">把方位改成 350° 到 10°，會得到跨過正北的窄扇形。兩個方位欄都留空會畫成整圈。</p></article>
-<article id="practice-buffer" class="practice-lesson"><h3>3. 在線段兩側建立緩衝區</h3><figure class="practice-result"><div aria-hidden="true"><span class="practice-band">━━━━━━</span></div><figcaption>結果示意</figcaption></figure><ol class="tool-steps"><li>切回「平移／選取」，點選第一步畫好的線段。也可開啟「雙點量尺」，拖動兩端指定範圍。</li><li>點上方 <strong>線段緩衝區</strong>。單位為 NM 時，在「單側寬度」輸入 <strong>0.5</strong>，按「建立圖層物件」。</li><li>回地圖確認原線兩側都出現區域。直線段每側為 0.5 NM，合計約 1 NM。新區域會列在「我的圖層」。</li></ol><p class="practice-note">看到「請先選取線段」時，回到平移／選取點原線，或確認雙點量尺已開啟。</p></article>
+<article id="practice-profile" class="practice-lesson"><h3>1. 看離線地形剖面</h3><ol class="tool-steps"><li><button type="button" class="practice-seek" data-practice-time="0" aria-controls="practice-video-profile">連線把地圖移到台灣中部。點 <strong>☰ → 離線地形高度</strong>，選「目前地圖範圍」下載，等側欄列出已下載區域。</button></li><li><button type="button" class="practice-seek" data-practice-time="3" aria-controls="practice-video-profile">在下載範圍內，用 <strong>繪製線段</strong> 點兩處，再按 ✓ 完成。切回「平移／選取」，點選剛畫好的線。</button></li><li><button type="button" class="practice-seek" data-practice-time="6" aria-controls="practice-video-profile">將「工具列版面」切到<strong>航行</strong>，在工具列開 <strong>離線地形剖面</strong>。由左到右讀取起點到終點的地勢，並查看最高採樣點、總距離與缺值點數。</button></li><li><button type="button" class="practice-seek" data-practice-time="9" aria-controls="practice-video-profile">試填預計高度 <strong>2000 m</strong>、高差提示門檻 <strong>300 m</strong>。如果畫面使用英尺，可試填 6500 ft、1000 ft。低於門檻的採樣區段會標紅。</button></li></ol>
+<figure class="practice-demo"><video class="practice-video" id="practice-video-profile" controls muted loop playsinline webkit-playsinline preload="metadata" width="960" height="720" poster="media/practice-profile.jpg" aria-label="離線地形剖面實際操作"><source src="media/practice-profile.mp4" type="video/mp4"></video><figcaption>點選上方步驟可跳到對應畫面。橘圈標示操作位置。<a href="media/practice-profile.mp4">開啟原尺寸短片</a></figcaption></figure><p class="practice-note">顯示缺值或沒有高程時，回到「離線地形高度」，確認下載範圍涵蓋整條線。範例數字供練習讀圖。</p></article>
+<article id="practice-sector" class="practice-lesson"><h3>2. 畫一塊朝東的扇形</h3><ol class="tool-steps"><li><button type="button" class="practice-seek" data-practice-time="0" aria-controls="practice-video-sector">點 <strong>新增標記</strong>，在線段起點附近放一個點。切回「平移／選取」，單點標記開啟點位資訊。</button></li><li><button type="button" class="practice-seek" data-practice-time="3" aria-controls="practice-video-sector">點 <strong>建立距離環</strong>。單位為 NM 時，半徑填 <strong>2</strong>，起方位填 <strong>45</strong>，終方位填 <strong>135</strong>，再按「建立」。</button></li><li><button type="button" class="practice-seek" data-practice-time="6" aria-controls="practice-video-sector">回到地圖，找以標記為尖端、朝東張開的扇形。方位從正北 0°T 開始順時針計算。</button></li></ol>
+<figure class="practice-demo"><video class="practice-video" id="practice-video-sector" controls muted loop playsinline webkit-playsinline preload="metadata" width="960" height="720" poster="media/practice-sector.jpg" aria-label="扇形實際操作"><source src="media/practice-sector.mp4" type="video/mp4"></video><figcaption>點選上方步驟可跳到對應畫面。橘圈標示操作位置。<a href="media/practice-sector.mp4">開啟原尺寸短片</a></figcaption></figure><p class="practice-note">把方位改成 350° 到 10°，會得到跨過正北的窄扇形。兩個方位欄都留空會畫成整圈。</p></article>
+<article id="practice-buffer" class="practice-lesson"><h3>3. 在線段兩側建立緩衝區</h3><ol class="tool-steps"><li><button type="button" class="practice-seek" data-practice-time="0" aria-controls="practice-video-buffer">切回「平移／選取」，點選第一步畫好的線段。也可開啟「雙點量尺」，拖動兩端指定範圍。</button></li><li><button type="button" class="practice-seek" data-practice-time="3" aria-controls="practice-video-buffer">將「工具列版面」切到<strong>規劃</strong>，點上方 <strong>線段緩衝區</strong>。單位為 NM 時，在「單側寬度」輸入 <strong>0.5</strong>，按「建立圖層物件」。</button></li><li><button type="button" class="practice-seek" data-practice-time="6" aria-controls="practice-video-buffer">回地圖確認原線兩側都出現區域。直線段每側為 0.5 NM，合計約 1 NM。新區域會列在「我的圖層」。</button></li></ol>
+<figure class="practice-demo"><video class="practice-video" id="practice-video-buffer" controls muted loop playsinline webkit-playsinline preload="metadata" width="960" height="720" poster="media/practice-buffer.jpg" aria-label="線段緩衝區實際操作"><source src="media/practice-buffer.mp4" type="video/mp4"></video><figcaption>點選上方步驟可跳到對應畫面。橘圈標示操作位置。<a href="media/practice-buffer.mp4">開啟原尺寸短片</a></figcaption></figure><p class="practice-note">看到「請先選取線段」時，回到平移／選取點原線，或確認雙點量尺已開啟。</p></article>
 </div><p><a class="button" href="#demo">回到頁內 MPS 練習</a></p></section>
 <section id="faq" class="faq"><h2>常見問題</h2>
 <details><summary>可以離線使用嗎？</summary><p>MPS 支援離線使用。請先在連線時開啟正式工作空間並完成離線準備。底圖可能需另行下載。</p></details>
@@ -594,6 +600,43 @@ if (window.fetch && feedbackForm) {
 }
 if (new URLSearchParams(location.search).get('feedback') === 'sent') {
   document.getElementById('feedback-result').hidden = false;
+}
+</script>
+<script>
+for (const lesson of document.querySelectorAll('.practice-lesson')) {
+  const video = lesson.querySelector('video');
+  const buttons = [...lesson.querySelectorAll('[data-practice-time]')];
+  if (!video || !buttons.length) continue;
+  let requested;
+  let pausedByStep = false;
+  const syncStep = () => {
+    const active = Math.min(buttons.length - 1, Math.floor(video.currentTime / 3));
+    buttons.forEach((button, index) => {
+      if (active === index) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+  };
+  const seek = () => {
+    if (requested === undefined || !Number.isFinite(video.duration)) return;
+    video.currentTime = Math.min(requested, Math.max(0, video.duration - 0.15));
+    requested = undefined;
+  };
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      pausedByStep = true;
+      video.pause();
+      requested = Number(button.dataset.practiceTime);
+      seek();
+    });
+  }
+  video.addEventListener('loadedmetadata', seek);
+  video.addEventListener('timeupdate', syncStep);
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) video.pause();
+      else if (!pausedByStep) video.play().catch(() => {});
+    }, { threshold: 0.5 }).observe(video);
+  }
 }
 </script>
 </body>
