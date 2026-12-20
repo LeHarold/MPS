@@ -95,7 +95,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 </details></section>
 <section class="demo live" id="demo" aria-labelledby="live-title">
 <div class="demo-bar"><h2 id="live-title">MPS 練習模式</h2><a class="button" href="../G/" target="_blank" rel="noopener">開啟正式 MPS（新分頁）</a></div>
-<p>此處的圖層和專案儲存在獨立的練習空間。手機可左右滑動工具列，或點 ☰ 展開側欄。要清空此練習，可在「檔案與備份」建立空白專案。</p>
+<p>此處的圖層和專案儲存在獨立的練習空間。手機可左右滑動工具列，或點 ☰ 展開側欄。要清空此練習，可從工具列開啟「備份與還原」，在命名專案區建立空白專案。</p>
 <details id="mission-checklist"><summary>練習任務檢核表</summary><fieldset><legend>完成後勾選</legend><label><input type="checkbox" data-mission-check="0"> 定位 · 輸入座標並看到定位結果</label><label><input type="checkbox" data-mission-check="1"> 測距 · 量出兩點距離</label><label><input type="checkbox" data-mission-check="2"> 匯出 · 鎖定範圍並下載 PDF</label><p id="mission-checklist-status" role="status"></p><button type="button" id="mission-checklist-reset">重設檢核表</button></fieldset></details><iframe id="workspace-frame" src="../G/practice.html" title="MPS 隔離練習地圖" allow="geolocation 'none'"></iframe>
 </section>
 
@@ -209,7 +209,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 <button class="button" type="submit">送出回饋</button>
 <a class="screen-link" id="feedback-mail" href="mailto:trihpii11@gmail.com?subject=MPS%20%E7%B6%B2%E7%AB%99%E5%9B%9E%E9%A5%8B">也可用電子郵件寄送</a>
 </form></section>
-<p class="guide-utilities"><a href="#guide-top">回到頁首</a><a href="#features">搜尋功能（/）</a><button type="button" id="print-guide">列印／儲存指南 PDF</button><button type="button" id="copy-guide-link">複製目前章節連結</button><a id="resume-guide" hidden>繼續上次閱讀</a><span id="guide-utility-status" role="status"></span></p></main>
+<p class="guide-utilities"><a href="#guide-top">回到頁首</a><a href="#features">搜尋功能（/）</a><a href="mps-guide.pdf" download>下載離線指南 PDF</a><button type="button" id="print-guide">列印目前指南</button><button type="button" id="copy-guide-link">複製目前章節連結</button><a id="resume-guide" hidden>繼續上次閱讀</a><span id="guide-utility-status" role="status"></span></p></main>
 <dialog id="guide-lightbox"><form method="dialog"><button>關閉截圖</button></form><img alt=""><p></p></dialog>
 <aside class="chapter-progress" id="chapter-progress" hidden><details><summary aria-controls="chapter-directory"><span class="progress-current">工作空間</span><span class="progress-meta"><span class="progress-chapter">第 1／14 章</span><span class="progress-percent">0%</span></span><progress max="100" value="0" aria-label="頁面捲動進度"></progress></summary><nav id="chapter-directory" aria-label="章節進度導覽"><ol><li><a href="#guide-top">首頁</a></li><li><a href="#starter-mission">新手任務</a></li><li><a href="#release-v273">v273 更新</a></li><li><a href="#release-v264">歷史更新</a></li><li><a href="#demo">練習地圖</a></li><li><a href="#features">功能搜尋</a></li><li><a href="#map-tools-title">地圖與圖層</a></li><li><a href="#drawing-tools-title">繪圖與編輯</a></li><li><a href="#instrument-gallery">量尺與尺規</a></li><li><a href="#traffic">即時資料與輸出</a></li><li><a href="#settings-tools-title">離線與設定</a></li><li><a href="#terrain-practice">三個工具的練習</a></li><li><a href="#faq">常見問題</a></li><li><a href="#feedback">意見回饋</a></li></ol></nav></details></aside>
 <footer class="footer"><div class="wrap"><strong>MPS</strong><a href="https://github.com/LeHarold/MPS">GitHub 原始碼</a></div></footer>
@@ -752,7 +752,7 @@ for (const lesson of document.querySelectorAll('.practice-lesson')) {
   paintChecks();
   document.getElementById('copy-guide-link').addEventListener('click', async () => {
     const status = document.getElementById('guide-utility-status');
-    const anchor = location.hash || document.querySelector('#chapter-directory [aria-current]')?.hash || '#features';
+    const anchor = document.querySelector('#chapter-directory [aria-current]')?.hash || location.hash || '#features';
     const link = new URL(anchor, location.href).href;
     try { await navigator.clipboard.writeText(link); status.textContent = '已複製章節連結'; }
     catch { status.textContent = link; }
@@ -829,6 +829,7 @@ for (const video of document.querySelectorAll('main video')) {
   const [play, range, clock, enlarge] = panel.children;
   enlarge.href = source;
   const format = value => Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
+  document.addEventListener('fullscreenchange', () => { video.controls = document.fullscreenElement === video; });
   function update() {
     play.textContent = video.paused ? '播放' : '暫停';
     const duration = video.duration;
