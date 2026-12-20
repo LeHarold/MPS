@@ -690,6 +690,9 @@ for (const lesson of document.querySelectorAll('.practice-lesson')) {
       pausedByStep = true;
       video.pause();
       requested = Number(button.dataset.practiceTime);
+      const bounds = video.getBoundingClientRect();
+      if (bounds.top > innerHeight * 0.62 || bounds.bottom < 80) video.scrollIntoView({block:'center', behavior:'instant'});
+      if (video.readyState === 0) video.load();
       seek();
     });
   }
