@@ -68,6 +68,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 .guide-menu-toggle{display:none}.guide-utilities{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.guide-utilities button,.guide-menu-toggle,#mission-checklist button,#guide-lightbox button{min-height:44px}.guide-video-rate{display:inline-flex;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}.guide-video-rate select{min-height:40px;font:inherit}.feedback-form input[type=checkbox]{min-height:auto;width:auto}.feedback-form label:has(input[type=checkbox]){display:flex;align-items:center}.feedback-form pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.mission-checklist label,#mission-checklist label{display:block;margin-block:8px}#guide-lightbox{max-width:min(96vw,1100px);max-height:92vh;border:1px solid var(--line);border-radius:12px}#guide-lightbox::backdrop{background:#0b171ce0}#guide-lightbox img{max-width:100%;max-height:74vh;object-fit:contain}.guide-video-rate + .inline-play{position:static}
 @media(max-width:760px){body>header{position:sticky;top:0}html{scroll-padding-top:66px}body>header .brand{flex-basis:auto}body>header nav{min-height:58px;gap:7px 12px}body>header .guide-menu-toggle{display:inline-block}body>header nav:not(.guide-menu-open)>a:not(.brand){display:none}body>header .guide-menu-open>a:not(.brand){flex-basis:100%}}
 @media print{body>header,.mission-strip,.mission-swipe,.chapter-progress,#workspace-frame,.feedback,.guide-utilities,video,.guide-video-rate,.inline-play,.chapter-replay,.feature-filter{display:none!important}body{color:#111;background:white}.wrap{width:100%;margin:0}.hero.guide{color:#111;background:white;min-height:0;box-shadow:none}.hero.guide::after{display:none}.release-link{color:#111}.guide-cards,.instrument-grid{display:block}.guide-cards article{margin-bottom:12px;box-shadow:none}.features,.live{padding-block:0;margin-bottom:12px}}
+.guide-media-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}.guide-media-controls button,.guide-media-controls a{min-height:44px;padding:6px 9px;font:inherit}.guide-media-controls input[type=range]{flex:1 1 120px;min-width:0;accent-color:#245d46}.guide-media-controls output{font-variant-numeric:tabular-nums}.guide-transcript>summary{cursor:pointer;min-height:44px;padding:6px 0}.guide-search-results a{min-height:44px}.guide-menu-toggle{padding:4px 12px}@media print{.guide-media-controls{display:none}}
 </style>
 </head>
 <body>
@@ -101,7 +102,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 <section id="features" class="features" aria-labelledby="features-title">
 <h2 id="features-title">功能與操作步驟</h2><p class="starter-reference"><a href="#starter-mission">從定位、測距到匯出，跟著新手任務練習</a></p>
 <div class="guide-jumps"><a href="#map-tools-title">地圖與圖層</a><a href="#drawing-tools-title">標繪</a><a href="#instrument-gallery">量尺與尺規</a><a href="#traffic">即時資料與輸出</a><a href="#settings-tools-title">離線與設定</a></div>
-<div class="feature-filter" hidden><label for="find-tool">搜尋功能、工具或操作</label><input id="find-tool" type="search" placeholder="例如：直尺、圖層、備份"><button type="button" id="clear-guide-search">清除搜尋</button><p id="filter-status" role="status"></p><ul id="guide-search-results" hidden></ul></div>
+<div class="feature-filter" hidden><label for="find-tool">搜尋功能、工具或操作</label><input id="find-tool" type="search" placeholder="例如：直尺、圖層、備份"><button type="button" id="clear-guide-search">清除搜尋</button><label for="guide-search-scope">搜尋範圍</label><select id="guide-search-scope"><option value="all">全部</option><option value="tools">功能與操作</option><option value="release">版本紀錄</option><option value="practice">工具練習</option><option value="faq">常見問題</option></select><p id="filter-status" role="status"></p><ul id="guide-search-results" hidden></ul></div>
 <section class="recent-tools ordered-group" aria-labelledby="map-tools-title"><h3 id="map-tools-title">地圖、搜尋與圖層</h3><div class="guide-cards"><article id="view"><h3>平移、縮放與選取</h3><div class="tool-label"><span class="symbol" aria-hidden="true">↖</span><span>平移／選取</span></div><p class="tool-entry"><strong>在哪裡開啟</strong><span>上方工具列 › 平移／選取（斜箭頭）</span></p><ol class="tool-steps"><li>用一指拖曳地圖，雙指張合縮放。要修訂標繪，先回到平移／選取，再點物件。</li><li>電腦可用滾輪縮放、移動游標讀取座標。若地圖下方看不到座標，可到「設定」檢查游標顯示方式。</li></ol><div class="feature-media"><div class="media-shots"><figure><a href="media/01-workspace.jpg" target="_blank" rel="noopener" aria-label="放大：正式 MPS 工作空間"><img src="media/01-workspace.jpg" width="978" height="909" alt="正式 MPS 工作空間" loading="lazy" decoding="async"></a><figcaption>正式 MPS 工作空間</figcaption></figure></div></div></article>
 <article id="search"><h3>搜尋與座標定位</h3><div class="task-stage-label" aria-label="第 1 步，共 3 步">新手任務 <strong>1／3</strong></div><div class="tool-label"><span>統一搜尋、座標標點</span></div><p class="tool-entry"><strong>在哪裡開啟</strong><span>上方工具列 › 放大鏡；或側欄 ☰ › 座標標點</span></p><ol class="tool-steps"><li>試輸入 25.0478, 121.5170。點搜尋結果會定位並暫時標示，原本的圖層開關會保留。</li><li>要留下可編輯的標記，在「座標標點」填緯度、經度及名稱，按「新增標記」。只想移動畫面就按「僅定位」。支援十進位與度分秒。</li></ol><div class="feature-media"><div class="media-shots"><figure><a href="media/09-coordinate-search.jpg" target="_blank" rel="noopener" aria-label="放大：輸入座標並查看結果"><img src="media/09-coordinate-search.jpg" width="978" height="909" alt="輸入座標並查看結果" loading="lazy" decoding="async"></a><figcaption>輸入座標並查看結果</figcaption></figure></div></div><nav class="task-step-nav" aria-label="定位任務導覽"><a class="task-practice" href="#demo">在頁內 MPS 練習定位</a><div class="task-step-links"><a href="#starter-mission">返回任務總覽</a><a class="button" href="#measure">下一步：測距</a></div></nav></article>
 <article id="search-address"><h3>搜尋地名與直接開啟工具</h3><figure class="tool-flow" aria-label="搜尋地名與直接開啟工具操作路徑"><div class="flow-track"><span>工具列</span><span>統一搜尋</span></div></figure><p>有網路時可勾選「搜尋地名」。也可輸入「設定」或「底圖與格線」等工具名稱，從搜尋結果直達面板。</p></article>
@@ -150,7 +151,7 @@ html{-webkit-text-size-adjust:100%}body>header{-webkit-backdrop-filter:blur(14px
 <a class="screen-link" href="media/ruler-color-hd.mp4" target="_blank" rel="noopener">開啟原尺寸影片（新分頁）</a>
 <p class="closeup-caption">展開尺規設定</p><ol class="visual-steps" aria-label="選擇操作步驟"><li><button type="button" data-time="0.15" data-frame="media/color-lesson-1.jpg" aria-current="step"><strong><mark>展開尺規設定</mark></strong><small>先開啟直尺，再展開左側「尺規設定」。</small></button></li><li><button type="button" data-time="3.15" data-frame="media/color-lesson-2.jpg" aria-current="false"><strong><mark>填入起點與終點</mark></strong><small>範例用 50 到 300 NM，接著選顏色。</small></button></li><li><button type="button" data-time="6.15" data-frame="media/color-lesson-3.jpg" aria-current="false"><strong><mark>按套用範圍</mark></strong><small>按下「套用範圍」，留意右側的直尺。</small></button></li><li><button type="button" data-time="9.15" data-frame="media/color-lesson-4.jpg" aria-current="false"><strong><mark>看放大的尺面</mark></strong><small>色帶會出現在指定刻度之間。移除時可按「清除標色」。</small></button></li></ol>
 <details class="hd-stills"><summary>放大逐步截圖</summary><div class="media-shots"><figure><a href="media/color-lesson-1.jpg" target="_blank" rel="noopener"><img src="media/color-lesson-1.jpg" width="1120" height="630" alt="展開尺規設定" loading="lazy" decoding="async"></a><figcaption>展開尺規設定</figcaption></figure><figure><a href="media/color-lesson-2.jpg" target="_blank" rel="noopener"><img src="media/color-lesson-2.jpg" width="1120" height="630" alt="填入起點與終點" loading="lazy" decoding="async"></a><figcaption>填入起點與終點</figcaption></figure><figure><a href="media/color-lesson-3.jpg" target="_blank" rel="noopener"><img src="media/color-lesson-3.jpg" width="1120" height="630" alt="按套用範圍" loading="lazy" decoding="async"></a><figcaption>按套用範圍</figcaption></figure><figure><a href="media/color-lesson-4.jpg" target="_blank" rel="noopener"><img src="media/color-lesson-4.jpg" width="1120" height="630" alt="看放大的尺面" loading="lazy" decoding="async"></a><figcaption>看放大的尺面</figcaption></figure></div></details></article>
-<div class="guide-cards"><article id="quick-ruler"><h3>雙點量尺與航向</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>尺規工具 › 雙點量尺</span></p><p>雙指在地圖兩個位置按住約 1 秒即可開始量測。也可從選單開啟後拖動兩端。到「設定 › 量尺航向基準」切換磁航向 M 或真航向 T。</p><figure class="tool-photo"><a href="media/g-instrument-menu.jpg" target="_blank" rel="noopener"><img src="media/g-instrument-menu.jpg" width="430" height="320" alt="雙點量尺與航向的 MPS 面板" loading="lazy" decoding="async"></a></figure></article>
+<div class="guide-cards"><article id="quick-ruler"><h3>切換雙點量尺的航向基準</h3><p class="tool-entry"><strong>在哪裡開啟</strong><span>尺規工具 › 雙點量尺</span></p><p>雙指在地圖兩個位置按住約 1 秒即可開始量測。也可從選單開啟後拖動兩端。到「設定 › 量尺航向基準」切換磁航向 M 或真航向 T。</p><figure class="tool-photo"><a href="media/g-instrument-menu.jpg" target="_blank" rel="noopener"><img src="media/g-instrument-menu.jpg" width="430" height="320" alt="雙點量尺與航向的 MPS 面板" loading="lazy" decoding="async"></a></figure></article>
 <article id="multi-leg"><h3>航線規劃與多段測距</h3><figure class="tool-flow" aria-label="航線規劃與多段測距操作路徑"><div class="flow-track"><span>上方工具列</span><span>航線規劃／多段測距</span><span>依序點選 → ✓ 完成</span></div></figure><ol class="tool-steps"><li>依序點選起點、轉折點和終點，再按 ✓ 或 Enter。結果會列出每段航向、距離與總距離。</li><li>在 v273 可填真空速（TAS）、速度單位、風向、風速以及 UTC 出發時間，查看各段和總時間。要加中途點，先選「拖曳插入折點」。</li><li>核對後可儲存到目前圖層，或匯出「座標 Excel」、「計畫表 PDF」與「完整簡報 PDF」。按「加入筆記板」可把規劃資料帶到筆記中。</li></ol></article><article id="distance-shapes"><h3>距離環、扇形與線段緩衝區</h3><figure class="tool-flow" aria-label="距離環、扇形與線段緩衝區操作路徑"><div class="flow-track"><span>點位資訊 → 建立距離環</span><span>上方工具列 → 線段緩衝區</span></div></figure><ol class="tool-steps"><li>在有「建立距離環」的點位資訊中，輸入以逗號分隔的半徑。需要扇形時，再填入兩個不同的真方位角（°T）。</li><li>要沿著路線建立範圍，先選線段或開啟雙點量尺，再按「線段緩衝區」。依目前地圖單位填單側寬度，建立後會出現在圖層中。</li></ol><p><a class="screen-link" href="#practice-sector">看完整操作範例</a></p></article></div></section>
 <div id="traffic"><section class="recent-tools ordered-group" aria-labelledby="data-tools-title"><h3 id="data-tools-title">即時資料、列印與備份</h3><div class="guide-cards"><article id="air-traffic"><h3><span class="traffic-symbol" aria-hidden="true">✈</span> 飛機</h3><p class="tool-entry"><strong>在 MPS 顯示</strong><span>側欄 ☰ › 即時載具 › 飛機</span></p><p><strong>來源狀態</strong>　選取「即時載具 → 飛機」後，查看同區的最後接收時間、筆數或連線錯誤。</p><p>連線後開啟圖層，點地圖上的航機查看資料。MPS 的飛機來源為 ADS-B，可另外開啟 Flightradar24 交叉查閱公開航班資訊。</p><a class="screen-link" href="https://www.flightradar24.com/" target="_blank" rel="noopener">開啟 Flightradar24（新分頁）</a><figure class="tool-photo"><a href="media/live-panel.jpg" target="_blank" rel="noopener"><img src="media/live-panel.jpg" width="227" height="620" alt="✈ 飛機的 MPS 面板" loading="lazy" decoding="async"></a></figure></article>
 <article id="ship-traffic"><h3><span class="traffic-symbol" aria-hidden="true">⚓</span> 船舶 AIS</h3><p class="source-notice"><strong>AIS 來源公告</strong>　AISStream 公告將於 2026 年 12 月 31 日停止提供資料。來源停用或中斷時，MPS 的船位可能無法更新。<a href="https://github.com/aisstream/aisstream/blob/main/README.md" target="_blank" rel="noopener">來源公告（新分頁）</a></p><p><strong>來源狀態</strong>　選取「即時載具 → 船舶」後，查看同區的最後接收時間或服務錯誤。</p><p class="tool-entry"><strong>在 MPS 顯示</strong><span>側欄 ☰ › 即時載具 › 船舶</span></p><p>點船舶標記查看識別資訊，展開「船舶類型圖例」核對顏色。需要時可開啟「本次航跡」。</p><a class="screen-link" href="https://aisstream.io/documentation" target="_blank" rel="noopener">查看 AISStream 資料來源（新分頁）</a><figure class="tool-photo"><a href="media/live-panel.jpg" target="_blank" rel="noopener"><img src="media/live-panel.jpg" width="227" height="620" alt="⚓ 船舶 AIS的 MPS 面板" loading="lazy" decoding="async"></a></figure></article>
@@ -301,11 +302,14 @@ searchableSections.forEach((section, index) => { if (!section.id) section.id = '
 const allSearchable = [...cards, ...searchableSections];
 const aliases = {ruler:'尺', pdf:'列印', measure:'測距', gps:'定位', ais:'船舶', offline:'離線', export:'匯出', terrain:'地形'};
 const resultsList = document.getElementById('guide-search-results');
+const searchScope = document.getElementById('guide-search-scope');
+const scopeSelectors = {tools:'#features', release:'#release-v273,#release-v264', practice:'#terrain-practice', faq:'#faq'};
 filter.closest('.feature-filter').hidden = false;
 function filterCards() {
   const term = filter.value.trim().toLocaleLowerCase();
   const query = aliases[term] || term;
-  const matches = query ? allSearchable.filter(card => card.textContent.toLocaleLowerCase().includes(query)) : [];
+  const scope = searchScope.value;
+  const matches = query || scope !== 'all' ? allSearchable.filter(card => (scope === 'all' || card.closest(scopeSelectors[scope])) && (!query || card.textContent.toLocaleLowerCase().includes(query))) : [];
   resultsList.replaceChildren();
   for (const card of matches) {
     const item = document.createElement('li');
@@ -316,10 +320,12 @@ function filterCards() {
     resultsList.append(item);
   }
   resultsList.hidden = !matches.length;
-  status.textContent = !term ? '' : matches.length ? '找到 ' + matches.length + ' 項說明' : '找不到結果。試試「量尺」、「PDF」或「離線」。';
+  const scopeLabel = scope === 'all' ? '' : ' · ' + searchScope.selectedOptions[0].textContent;
+  status.textContent = !term && scope === 'all' ? '' : (matches.length ? '找到 ' + matches.length + ' 項說明' : '找不到結果。試試「量尺」、「PDF」或「離線」。') + scopeLabel;
 }
 document.getElementById('clear-guide-search').addEventListener('click', () => {
   filter.value = '';
+  searchScope.value = 'all';
   filterCards();
   filter.focus();
 });
@@ -330,6 +336,7 @@ document.addEventListener('keydown', event => {
   }
 });
 filter.addEventListener('input', filterCards);
+searchScope.addEventListener('change', filterCards);
 document.addEventListener('click', event => {
   const link = event.target.closest('a[href^="#"]');
   if (link && filter.value && document.getElementById(link.hash.slice(1))?.closest('[hidden]')) {
@@ -719,7 +726,7 @@ for (const lesson of document.querySelectorAll('.practice-lesson')) {
   preferences.version = 'v273';
   save();
   function rememberAnchor() {
-    const active = location.hash.slice(1) || document.querySelector('#chapter-directory [aria-current]')?.hash.slice(1);
+    const active = document.querySelector('#chapter-directory [aria-current]')?.hash.slice(1) || location.hash.slice(1);
     if (active && document.getElementById(active)) {
       preferences.anchor = active;
       save();
@@ -812,6 +819,61 @@ for (const lesson of document.querySelectorAll('.practice-lesson')) {
     preview.textContent = [...new FormData(message.form)].filter(([name, value]) => !name.startsWith('_') && value).map(([name, value]) => name + ' · ' + (value instanceof File ? value.name : value)).filter(line => !line.endsWith(' · ')).join('\n');
     preview.hidden = false;
   });
+}
+</script><script>
+for (const video of document.querySelectorAll('main video')) {
+  const source = video.querySelector('source')?.src || video.currentSrc;
+  const panel = document.createElement('div');
+  panel.className = 'guide-media-controls';
+  panel.innerHTML = '<button type="button">播放</button><input type="range" aria-label="影片時間" min="0" max="0" step=".1" disabled><output>讀取片長</output><a target="_blank" rel="noopener">放大影片（新分頁）</a>';
+  const [play, range, clock, enlarge] = panel.children;
+  enlarge.href = source;
+  const format = value => Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
+  function update() {
+    play.textContent = video.paused ? '播放' : '暫停';
+    const duration = video.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    range.disabled = false;
+    range.max = duration;
+    range.value = video.currentTime;
+    clock.textContent = format(video.currentTime) + '／' + format(duration);
+  }
+  play.addEventListener('click', () => {
+    if (!video.paused) video.pause();
+    else video.play().catch(() => { clock.textContent = '無法在頁內播放，可使用放大影片。'; });
+  });
+  range.addEventListener('input', () => { video.currentTime = Number(range.value); });
+  enlarge.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (typeof video.webkitEnterFullscreen === 'function' && video.readyState >= 1) {
+      try { video.webkitEnterFullscreen(); event.preventDefault(); } catch {}
+    } else if (video.requestFullscreen) {
+      event.preventDefault();
+      video.requestFullscreen().catch(() => window.location.assign(enlarge.href));
+    }
+  });
+  for (const event of ['loadedmetadata','durationchange','play','pause','timeupdate','seeked']) video.addEventListener(event, update);
+  video.addEventListener('error', () => { clock.textContent = '載入失敗，可使用放大影片。'; });
+  const videoRate = video.nextElementSibling;
+  (videoRate?.matches('.guide-video-rate') ? videoRate : video).after(panel);
+  video.controls = false;
+  update();
+
+  const parent = video.closest('.demo-feature,.instrument-card,.practice-lesson');
+  const steps = parent?.querySelectorAll('.chapter-button,.visual-steps button,.practice-seek');
+  if (!steps?.length) continue;
+  const transcript = document.createElement('details');
+  transcript.className = 'guide-transcript';
+  const summary = document.createElement('summary');
+  summary.textContent = '完整步驟文字';
+  const list = document.createElement('ol');
+  for (const step of steps) {
+    const item = document.createElement('li');
+    item.textContent = [...step.childNodes].map(node => node.textContent.trim()).filter(Boolean).join(' ');
+    list.append(item);
+  }
+  transcript.append(summary, list);
+  parent.append(transcript);
 }
 </script></body>
 </html>
