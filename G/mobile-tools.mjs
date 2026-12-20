@@ -42,7 +42,7 @@ export function installPaste(root,editor,single){
  root.before(panel);
 }
 
-export function airportWeather(root,id){
+export function airportWeather(root,id,notify){
  if(!/^[A-Z]{4}$/.test(id))return;
  const button=document.createElement('button'),out=document.createElement('p');
  button.textContent='查詢 METAR / TAF';
@@ -66,7 +66,9 @@ export function airportWeather(root,id){
      }
     }
    }catch{fromCache=true}
-   return kind.toUpperCase()+' '+(cached?.report?(fromCache?'快取':'')+' 抓取於 '+new Date(cached.time).toLocaleString()+'\n'+cached.report:'暫無報文');
+   const when=cached?.report?weatherTime(reportDate(cached.report,cached.time)):'暫無報文';
+   notify?.(id,kind,when);
+   return kind.toUpperCase()+' '+(kind==='metar'?'觀測 ':'發布 ')+when+'\n'+(cached?.report?(fromCache?'快取':'')+' 抓取於 '+new Date(cached.time).toLocaleString()+'\n'+cached.report:'暫無報文');
   }));
   out.textContent=reports.join('\n\n')+'\n來源 MET Norway · 報文時間為 UTC';
   button.disabled=false;
@@ -130,4 +132,14 @@ export function installTapZoom(map,canZoom){
   finish();
  },{capture:true,passive:false});
  for(const name of ['touchcancel','blur','pagehide'])window.addEventListener(name,()=>{finish();first=null});
+}
+export function weatherTime(date){
+ if(!Number.isFinite(date.getTime()))return '時間未知';
+ return date.toISOString().slice(0,16).replace('T',' ')+' UTC（裝置 '+date.toLocaleString('zh-TW',{hour12:false})+'）';
+}
+export function reportDate(report,time){
+ const v=report.match(/\b(\d\d)(\d\d)(\d\d)Z\b/);
+ if(!v||+v[2]>23||+v[3]>59)return new Date(NaN);
+ const base=new Date(time);
+ return [-1,0,1].map(i=>new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth()+i,+v[1],+v[2],+v[3]))).filter(d=>d.getUTCDate()===+v[1]).sort((a,b)=>Math.abs(a-time)-Math.abs(b-time))[0]||new Date(NaN);
 }

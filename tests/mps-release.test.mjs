@@ -457,3 +457,11 @@ test('waypoint editor imports the cached coordinate editor URL',()=>{
  assert.ok(file('sw.js').includes(dep));
  assert.ok(file('workspace.js').includes(dep));
 });
+
+test('weather times preserve UTC across months and reject invalid dates',async()=>{
+ const {reportDate,weatherTime}=await import('../G/mobile-tools.mjs');
+ const base=Date.parse('2027-01-01T00:05:00Z');
+ assert.equal(reportDate('RCTP 312330Z',base).toISOString(),'2026-12-31T23:30:00.000Z');
+ assert.match(weatherTime(reportDate('TAF RCTP 010000Z 0100/0206',base)),/2027-01-01 00:00 UTC/);
+ assert.equal(weatherTime(reportDate('RCTP 999999Z',base)),'時間未知');
+});
