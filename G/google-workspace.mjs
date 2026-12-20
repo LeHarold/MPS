@@ -86,7 +86,7 @@ export function connectGoogleWorkspace({mount,capture,restore,validate,localSave
   return 'Google Drive 請求失敗（'+response.status+'）'+(reason?' '+reason:'');
  };
  function paint(){
-  push.disabled=!client||busy||requesting;
+  push.disabled=logout.hidden||!client||busy||requesting;push.title=logout.hidden?'請先登入 Google':'';
   login.disabled=!client||busy||requesting;
   localTime.textContent=localSavedAt()?'本機儲存時間 '+stamp(localSavedAt()):'本機尚無儲存紀錄';
   applied.textContent=appliedSummary;

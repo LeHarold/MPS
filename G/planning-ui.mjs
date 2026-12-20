@@ -43,6 +43,8 @@ export function installChecklist({document,settings,save,toolbar,icon,download,t
  const phase=panel.querySelector('select'),list=panel.querySelector('ul'),form=panel.querySelector('form'),file=panel.querySelector('[type=file]');
  const data=()=>settings().checklist??={};
  const items=()=>data()[phase.value]??=[];
+ const sample=document.createElement('button');sample.textContent='加入離線準備範本';sample.type='button';list.before(sample);
+ sample.onclick=()=>{for(const text of ['確認專案版本與圖層','檢查離線底圖和地形涵蓋','確認裝置電量與備用電源','確認離線開啟測試通過'])if(!items().some(i=>i.text===text))items().push({text,status:''});paint();save()};
  for(const [value,name] of checklistPhases)phase.add(new Option(name,value));
  function paint(){
   list.replaceChildren();

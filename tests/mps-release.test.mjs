@@ -450,3 +450,10 @@ test('date line polygon has signed boundary distance',()=>{
  assert.equal(edgeDistance([0,180],area),-60);
  assert.equal(edgeDistance([0,-178],area),60);
 });
+
+test('waypoint editor imports the cached coordinate editor URL',()=>{
+ const file=name=>fs.readFileSync(new URL('../G/'+name,import.meta.url),'utf8');
+ const dep=file('waypoint-picker.mjs').match(/map-inputs[.]mjs[?]v=\d+/)[0];
+ assert.ok(file('sw.js').includes(dep));
+ assert.ok(file('workspace.js').includes(dep));
+});

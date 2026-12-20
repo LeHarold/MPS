@@ -568,3 +568,25 @@ header select[aria-label="工具列版面"]{width:65px;flex:0 0 65px;font-size:1
 
 .watch-mode .toolbar details.layout-group:has([data-tool="free"]),.watch-mode .toolbar>[data-tool="point"]{display:none!important}
 .watch-mode [data-location-status],.watch-mode #position{font-size:1rem;font-weight:650}
+
+#workspace .dial-resize label{display:block;white-space:nowrap}
+#workspace .dial-resize input{display:block}
+#workspace .dms-input-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+#workspace .dms-input-row input{box-sizing:border-box;width:100%;padding-inline:2px;font-variant-numeric:tabular-nums}
+.utility{max-width:min(92vw,760px);max-height:85dvh;overflow:auto}
+.utility textarea{display:block;width:100%;box-sizing:border-box}
+.utility svg{max-width:100%;height:auto}
+.tile-status{position:absolute;top:8px;left:40%;z-index:890}
+.wind-grid{background:#173448;color:white;text-align:center;border-radius:4px}
+.high-contrast .leaflet-tooltip,.high-contrast .axis-label{color:white!important;background:black!important;opacity:1!important;font-weight:bold}
+.high-contrast :focus-visible{outline:3px solid #ff9d00!important}
+body:not(.bright-mode) .street-basemap .leaflet-tile-pane{filter:brightness(.78)}
+@media(max-width:560px){#workspace{max-width:78vw}.bottom{flex-wrap:wrap;height:auto!important}#position{white-space:normal;overflow-wrap:anywhere}}
+
+.reference-pin{stroke-dasharray:3 2;fill-opacity:.25}
+.export-retry{padding:10px;background:var(--panel,#123);border:1px solid #cf8645}
+body>.export-retry{position:fixed;bottom:65px;right:10px;z-index:12000;max-width:90vw}
+.export-retry button,#toast button{margin-inline-start:8px;pointer-events:auto}
+.utility pre{overflow:auto;white-space:pre}
+#workspace .dial-resize label{display:block!important;white-space:nowrap!important}
+#workspace .dial-resize output{display:inline-block}

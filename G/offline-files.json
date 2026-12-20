@@ -91,5 +91,11 @@
   "vendor/mgrs.esm.js",
   "vendor/mgrs.LICENSE",
   "mobile-tools.mjs",
-  "mission-extras.mjs"
+  "mission-extras.mjs",
+  "vendor/lz-string.min.js",
+  "vendor/qrcode.js",
+  "vendor/proj4.js",
+  "view.html",
+  "vendor/LICENSE",
+  "vendor/LICENSE.md"
 ]

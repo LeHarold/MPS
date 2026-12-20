@@ -107,7 +107,7 @@ export function writeGPX(objects,escapeXML){
  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="MPS">'+waypoints.join('')+tracks.join('')+'</gpx>';
 }
 
-export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF,exportBrief,appendNote}){
+export function setupReviewTools({document,map,settings,activeLayer,download,exportKML,toast,formatDistance,navigationReadout,escapeXML,startJourney,saveJourney,importObjects,editJourney,journeyExcel,journeyPDF,exportBrief,saveDraft,appendNote}){
  const byId=id=>document.getElementById(id),toolbar=document.querySelector('.toolbar');
  function tool(id,title,icon,action){
   const button=document.createElement('button');
@@ -160,7 +160,7 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   const layer=activeLayer(),name=layer.name.replace(/[<>:"/\\|?*]/g,'-'),gpx=format.value==='GPX';
   download(gpx?writeGPX(layer.objects,escapeXML):writeGeoJSON(layer.objects),name+(gpx?'.gpx':'.geojson'),gpx?'application/gpx+xml':'application/geo+json');
  };
- const openJourney=(points,previousSpeed='')=>{
+ const openJourney=(points,previousSpeed='',draft=null)=>{
   const dialog=document.createElement('dialog');
   dialog.innerHTML='<form method="dialog"><button>關閉</button></form><h2>航線規劃／多段測距</h2><label>真空速 TAS <input type="number" min="1" step="any" inputmode="decimal"></label><label>速度單位<select data-unit><option>kt</option><option>km/h</option></select></label><label>風從（真北 °）<input data-from type="number" min="0" max="360" value="0"></label><label>風速（同上單位）<input data-wind type="number" min="0" value="0"></label><label>出發時間 UTC<input data-time type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">Z</label><p aria-live="polite"></p><ol class="journey-legs"></ol><div class="row"><button type="button" data-note>加入筆記板</button><button type="button" data-save>儲存到目前圖層</button><button type="button" data-edit>拖曳插入折點</button><button type="button" data-xlsx>座標 Excel</button><button type="button" data-pdf>計畫表 PDF</button><button type="button" data-brief>完整簡報 PDF</button></div><small data-status role="status"></small>';
   const speed=dialog.querySelector('input'),summary=dialog.querySelector('p'),list=dialog.querySelector('ol');
@@ -177,6 +177,13 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
   }
   const unit=dialog.querySelector('[data-unit]'),wind=dialog.querySelector('[data-wind]'),from=dialog.querySelector('[data-from]'),departure=dialog.querySelector('[data-time]');
   departure.oninput=()=>{const v=departure.value.replace(/\D/g,'').slice(0,4);departure.value=v.length>2?v.slice(0,2)+':'+v:v};departure.value=new Date().toISOString().slice(11,16);
+  if(!draft&&settings().planWind){wind.value=settings().planWind.kt;from.value=settings().planWind.dir;delete settings().planWind}if(draft){speed.value=draft.speed;unit.value=draft.unit;wind.value=draft.wind;from.value=draft.from;departure.value=draft.time}
+  const key=Date.now();
+  const store=()=>saveDraft({key,points,speed:speed.value,unit:unit.value,wind:wind.value,from:from.value,time:departure.value});
+  store();dialog.addEventListener('input',store);
+  const close=()=>{store();if(confirm('已保留草稿。也要將航線儲存到目前圖層嗎？'))saveJourney(points);dialog.close()};
+  dialog.querySelector('form').onsubmit=e=>{e.preventDefault();close()};
+  dialog.oncancel=e=>{e.preventDefault();close()};
   let parameters='';
   function paint(){
    const factor=unit.value==='kt'?1:1.852;
@@ -197,6 +204,8 @@ export function setupReviewTools({document,map,settings,activeLayer,download,exp
    });
    summary.textContent='總距離 '+formatDistance(total)+(Number.isFinite(elapsed)?'　總耗時 '+Math.round(elapsed)+' 分鐘':speed.value?'　請檢查風向、風速與空速，部分航段無法維持航跡。':'　輸入真空速計算時間');
   }
+  const copy=document.createElement('button');copy.textContent='複製量測結果';dialog.append(copy);
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText([parameters,summary.textContent,...legs.map(l=>l.row.textContent)].join('\n'));copy.textContent='已複製'}catch{copy.textContent='無剪貼簿權限'}};
   dialog.addEventListener('input',paint);paint();
   dialog.querySelector('[data-note]').onclick=()=>{
    const status=dialog.querySelector('[data-status]');

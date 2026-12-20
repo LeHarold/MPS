@@ -1,0 +1,7 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MPS 唯讀</title><link rel="stylesheet" href="vendor/leaflet.css"><style>body{margin:0;font:16px system-ui}#map{height:90dvh}</style><b>MPS 唯讀</b> <input type="file" accept=".json"><div id="map"></div><script src="vendor/leaflet.js"></script><script src="vendor/lz-string.min.js"></script><script>
+const m=L.map('map').setView([24,121],6),g=L.layerGroup().addTo(m);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(m);
+function load(s){try{const d=JSON.parse(s);m.setView(d.center,d.zoom);g.clearLayers();for(const [type,name,pts,color] of d.items){const opt={color:/^#[0-9a-f]{6}$/i.test(color)?color:'#147ace'},label=document.createElement('b');label.textContent=name;let prev=d.center[1];for(const p of pts){p[1]+=360*Math.round((prev-p[1])/360);prev=p[1]}(type==='point'?L.circleMarker(pts[0],opt):type==='polygon'?L.polygon(pts,opt):L.polyline(pts,opt)).bindTooltip(label).bindPopup(label.cloneNode(true)).addTo(g)}}catch{alert('無效分享資料')}}
+if(location.hash)load(LZString.decompressFromEncodedURIComponent(location.hash.slice(1)));
+document.querySelector('input').onchange=async e=>load(await e.target.files[0].text());
+</script></html>
