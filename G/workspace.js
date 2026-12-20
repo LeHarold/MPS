@@ -28,6 +28,7 @@ import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs} from './point-relations.mjs?v=191';
 import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=258';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
+const guidePractice=location.pathname.endsWith('/practice.html');
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
   ? [{},{}]
@@ -42,7 +43,7 @@ import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interac
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
 import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=258';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
-const bundleNamespace=offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
+const bundleNamespace=guidePractice?'guide-practice:':offlineBundle?'bundle:'+window.MPS_BUNDLE.id+':':/(?:^|\/)(?:G|google-workspace)(?:\/|$)/.test(location.pathname)?'google-workspace:':'';
 const workspaceStorage = await openWorkspaceStorage(error => {
   console.warn('MPS workspace storage', error);
   const status = document.getElementById('saved');
@@ -1631,7 +1632,7 @@ for(const event of ['resize','orientationchange','pageshow'])window.addEventList
 if(typeof ResizeObserver==='function')new ResizeObserver(updateViewport).observe(header);
 updateViewport();
 }
-if(typeof document!=='undefined'&&typeof setupDeviceTransfer==='function')setupDeviceTransfer({mount:$('files-panel').querySelector('.section-body'),getBackup:captureCompleteProject,onImport:async file=>{const kml=/\.kml$/i.test(file.name),input=$(kml?'kml-file':'project-file');await input.onchange({target:{files:[file],value:''}});const result=$(kml?'notice':'backup-center-status')?.textContent||'';if(/匯入失敗|還原未完成|開啟失敗/.test(result))throw Error(result);return result}});
+if(typeof document!=='undefined'&&!guidePractice&&typeof setupDeviceTransfer==='function')setupDeviceTransfer({mount:$('files-panel').querySelector('.section-body'),getBackup:captureCompleteProject,onImport:async file=>{const kml=/\.kml$/i.test(file.name),input=$(kml?'kml-file':'project-file');await input.onchange({target:{files:[file],value:''}});const result=$(kml?'notice':'backup-center-status')?.textContent||'';if(/匯入失敗|還原未完成|開啟失敗/.test(result))throw Error(result);return result}});
 const pairingPanel=$('device-transfer');
 if(pairingPanel){
  const pairingDialog=document.createElement('dialog'),open=document.createElement('button');
@@ -2772,7 +2773,7 @@ if(typeof document!=='undefined'){
  }
 }
 
-if(typeof document!=='undefined'&&!offlineBundle){
+if(typeof document!=='undefined'&&!offlineBundle&&!guidePractice){
  const mount=$('settings-panel').querySelector('.section-body');
  const features=document.createElement('fieldset');
  features.innerHTML='<legend>額外功能</legend><label>使用者代號<input autocomplete="off"></label><button type="button">開啟額外功能</button><p role="status"></p>';
