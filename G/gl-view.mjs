@@ -1,27 +1,3 @@
-// Separate camera keeps editing and print coordinates in their original projection.
-function overlays(map,state,nameVisible){
- const features=[];
- function add(geometry,color,alpha=1,label=''){
-  features.push({type:'Feature',geometry,properties:{color,alpha,label}});
- }
- map.eachLayer(layer=>{
-  if(!(layer instanceof L.Path||layer instanceof L.Marker)||!layer.toGeoJSON)return;
-  const opt=layer.options;
-  if(!['userPointPane','userPane','routePane','fixPane','referencePane','referencePointPane','liveVehiclePane','airportPane','markerPane','overlayPane'].includes(opt.pane))return;
-  if(opt.mpsWorkspaceKey?.startsWith('object:')||opt.pane==='userPointPane'||opt.opacity===0)return;
-  const g=layer.toGeoJSON().geometry;
-  if(!g)return;
-  const tip=layer.getTooltip?.(),text=tip?.options.permanent?tip.getContent():'';
-  add(g,opt.fillColor||opt.color||'#ffb95d',opt.opacity??1,typeof text==='string'&&!text.includes('<')?text:'');
- });
- for(const l of state.layers)if(l.visible)for(const o of l.objects){
-  if(o.visible===false||!o.points.length)continue;
-  const coords=o.points.map(([lat,lon])=>[lon,lat]);
-  const geometry=o.type==='point'?{type:'Point',coordinates:coords[0]}:o.type==='polygon'?{type:'Polygon',coordinates:[[...coords,coords[0]]]}:{type:'LineString',coordinates:coords};
-  add(geometry,o.color||l.color||'#f8ab49',(l.opacity??1)*(o.opacity??1),nameVisible(l,o.type==="polygon"?"areaNames":"pointNames")?o.name:"");
- }
- return {type:'FeatureCollection',features};
-}
 async function styleFor(light,signal){
  const res=await fetch('https://tiles.openfreemap.org/styles/'+(light?'positron':'dark'),{signal});
  if(!res.ok)throw Error('OpenFreeMap HTTP '+res.status);
@@ -36,86 +12,146 @@ async function styleFor(light,signal){
  }
  return style;
 }
-export async function openGl({map,state,theme,load,nameVisible}){
- const dialog=document.createElement('dialog');
- dialog.className='gl-view';
- dialog.innerHTML='<div class="gl-tools"><button data-back>返回編輯</button><button data-mode="flat">平面</button><button data-mode="terrain">立體地形</button><button data-mode="globe">地球儀</button><button data-mount>中央山脈</button><button data-theme></button><button data-layer aria-pressed="true">圖層</button><button data-retry>重新載入</button><label>傾角 <input type="range" min="0" max="75" step="1"></label></div><div class="gl-stage"></div><div class="gl-status" role="status"></div>';
- document.body.append(dialog);dialog.showModal();
- const q=s=>dialog.querySelector(s),status=q('.gl-status'),pitch=q('input'),stage=q('.gl-stage');
- let gl,mode='flat',light=state.settings.theme==='bright',revision=0,controller,visible=true,frame,ready=false;
- const home=map.getCenter().wrap(),data=overlays(map,state,nameVisible);
- function say(text){status.textContent=text}
- function showLayers(){
-  for(const id of ['areas','paths','pins','names'])if(gl.getLayer(id))gl.setLayoutProperty(id,'visibility',visible?'visible':'none');
-  q('[data-layer]').setAttribute('aria-pressed',String(visible));
+export function integrate({detach,map,stage,getState,redraw,toast}){
+ const host=map.getContainer(),wrapper=host.parentElement;
+ const original={};
+ for(const key of ['getCenter','getBounds','latLngToLayerPoint','layerPointToLatLng','mpsLatLngToWorldPoint'])original[key]=map[key];
+ let mode='flat',pitch=55,bearing=0,gl,active=false,frame=0,revision=0,light,lastBase,abort;
+ const center=()=>map.unproject(map.containerPointToLayerPoint(map.getSize().divideBy(2)).add(map.getPixelOrigin()));
+ const camera=()=>{const p=center().wrap();return {center:[p.lng,p.lat],zoom:Math.max(0,map.getZoom()-1),pitch:mode==='terrain'?pitch:0,bearing:mode==='flat'?0:bearing}};
+ function screen(ll){
+  const p=L.latLng(ll),v=new maplibregl.LngLat(p.wrap().lng,Math.min(85.05,Math.max(-85.05,p.lat)));
+  if(mode==='globe'&&gl.transform.isLocationOccluded?.(v))return null;
+  const pt=gl.project(v);
+  if(!Number.isFinite(pt.x+pt.y))return null;
+  return L.point(pt.x,pt.y);
  }
- function switchMode(next,animate=true){
-  mode=next;
-  for(const b of dialog.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
-  if(!ready)return;
-  gl.stop();
-  if(gl.getTerrain())gl.setTerrain(null);if(mode!=='terrain'&&gl.getSource('dem'))gl.removeSource('dem');
-  gl.setProjection({type:mode==='globe'?'globe':'mercator'});
-  const target={duration:animate?750:0,pitch:0,bearing:0};
-  if(mode==='terrain'){
-  if(!gl.getSource('dem'))gl.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Elevation © Mapzen / AWS Terrarium'});
-   gl.setTerrain({source:'dem',exaggeration:1.35});
-   Object.assign(target,{pitch:58,bearing:-18,zoom:Math.max(gl.getZoom(),9)});
-  }else if(mode==='globe'){
-   if(animate)target.zoom=1.6;
+ function inverse(point){
+  const p=L.point(point),ll=gl.unproject([p.x,p.y]);
+  return L.latLng(ll.lat,ll.lng+360*Math.round((center().lng-ll.lng)/360));
+ }
+ function projectLine(ring,result,bounds){
+  let line=[];
+  const flush=()=>{if(line.length>1)result.push(line);line=[]};
+  function append(ll){
+   const p=screen(ll);
+   if(!p){flush();return}
+   const pixel=map.containerPointToLayerPoint(p);
+   if(line.length&&Math.abs(pixel.x-line.at(-1).x)>map.getSize().x*.9)flush();
+   bounds.extend(pixel);line.push(pixel);
   }
-  gl.easeTo(target);
+  for(let i=0;i<ring.length;i++){
+   const b=ring[i],a=ring[i-1];
+   if(a){
+    const dx=((b.lng-a.lng+540)%360)-180,dy=b.lat-a.lat;
+    const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/(mode==='globe'?1.5:5));
+    for(let j=1;j<n;j++)append([a.lat+dy*j/n,a.lng+dx*j/n]);
+   }
+   append(b);
+  }
+  flush();
  }
- function setup(){
-
-  gl.addSource('mps',{type:'geojson',data});
-  const color=['get','color'],opacity=['get','alpha'];
-  gl.addLayer({id:'areas',type:'fill',source:'mps',filter:['==','$type','Polygon'],paint:{'fill-color':color,'fill-opacity':['*',.13,opacity]}});
-  gl.addLayer({id:'paths',type:'line',source:'mps',filter:['!=','$type','Point'],paint:{'line-color':color,'line-width':2,'line-opacity':opacity}});
-  gl.addLayer({id:'pins',type:'circle',source:'mps',filter:['==','$type','Point'],paint:{'circle-radius':4,'circle-color':color,'circle-opacity':opacity,'circle-stroke-width':1,'circle-stroke-color':light?'#364956':'#fff','circle-stroke-opacity':opacity}});
-  gl.addLayer({id:'names',type:'symbol',minzoom:7,source:'mps',layout:{'text-field':['get','label'],'text-font':['Noto Sans Regular'],'text-size':12,'text-offset':[0,1.1]},paint:{'text-color':light?'#142635':'#fff','text-opacity':opacity,'text-halo-width':1.5,'text-halo-color':light?'#fff':'#102238'}});
-  ready=true;showLayers();switchMode(mode,false);
+ function repaint(){
+  frame=0;
+  if(!active)return;
+  map.eachLayer(layer=>{
+   if(layer instanceof L.Path)layer._reset();
+   else if(layer instanceof L.Marker&&!layer.dragging?._draggable?._moving)layer.update();
+   else if(layer instanceof L.DivOverlay)layer._updatePosition();
+  });
+  redraw();
  }
- function update(){
-  if(!gl||!ready)return;
-  const p=gl.getCenter();pitch.value=gl.getPitch();
-  say(p.lat.toFixed(4)+'°, '+p.wrap().lng.toFixed(4)+'° · '+Math.round(gl.getPitch())+'°'+(mode==='terrain'?' · 地形 1.35×':'')+' · '+(gl.loaded()?'圖層快照':'載入中…'));
+ function schedule(){if(active&&!frame)frame=requestAnimationFrame(repaint)}
+ function sync(){
+  if(!active)return;
+  gl.jumpTo(camera());schedule();
  }
- async function refresh(){
-  const id=++revision;controller?.abort();controller=new AbortController();
-  ready=false;say('載入 OpenFreeMap…');
-  q('[data-theme]').textContent=light?'深色':'淺色';
+ function resize(){if(active){gl.resize();sync()}}
+ function radar(){
+  if(!active||!gl.getStyle()?.layers)return;
+  let url;
+  map.eachLayer(layer=>{if(layer.options?.attribution==='RainViewer')url=layer._url});
+  if(gl.getSource('rain')?.tiles?.[0]===url)return;
+  if(gl.getLayer('rain'))gl.removeLayer('rain');
+  if(gl.getSource('rain'))gl.removeSource('rain');
+  if(url){
+   gl.addSource('rain',{type:'raster',tiles:[url],tileSize:256,maxzoom:7});
+   gl.addLayer({id:'rain',type:'raster',source:'rain',paint:{'raster-opacity':.6}});
+  }
+ }
+ function onLayer(e){if(e.layer.options?.attribution==='RainViewer')radar()}
+ function enable(){
+  detach();active=true;
+  wrapper.classList.add('gl-active');stage.hidden=false;
+  map.getCenter=center;
+  map.latLngToLayerPoint=ll=>map.containerPointToLayerPoint(screen(ll)||L.point(-1e5,-1e5));
+  map.mpsLatLngToWorldPoint=ll=>screen(ll)||L.point(-1e5,-1e5);
+  map.layerPointToLatLng=p=>inverse(map.layerPointToContainerPoint(p));
+  map.mpsProjectLine=projectLine;
+  map.getBounds=()=>{
+   if(mode==='globe'&&map.getZoom()<6)return L.latLngBounds([-85,center().lng-180],[85,center().lng+180]);
+   const b=gl.getBounds(),c=center().lng,shift=360*Math.round((c-b.getCenter().lng)/360);
+   return L.latLngBounds([b.getSouth(),b.getWest()+shift],[b.getNorth(),b.getEast()+shift]);
+  };
+  map.on('layeradd layerremove',onLayer);map.on('move zoom',sync);map.on('resize',resize);
+  gl.on('idle',schedule);gl.on('sourcedata',e=>{if(e.sourceId==='dem')schedule()});
+ }
+ function close(){
+  ++revision;abort?.abort();cancelAnimationFrame(frame);frame=0;
+  if(active){
+   active=false;map.off('layeradd layerremove',onLayer);map.off('move zoom',sync);map.off('resize',resize);
+   Object.assign(map,original);delete map.mpsProjectLine;
+  }
+  wrapper.classList.remove('gl-active','gl-perspective');
+  wrapper.style.removeProperty('--north-angle');stage.hidden=true;
+  gl?.remove();gl=null;map.fire('viewreset');map.fire('moveend');redraw();
+ }
+ function apply(){
+  if(!gl)return;
+  if(!active)enable();
+  wrapper.classList.toggle('gl-perspective',mode!=='flat');
+  wrapper.style.setProperty('--north-angle',-bearing+'deg');
+  if(gl.getTerrain())gl.setTerrain(null);
+  gl.setProjection({type:mode==='globe'?'globe':'mercator'});
+  if(mode==='terrain'){
+   if(!gl.getSource('dem'))gl.addSource('dem',{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:14,tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']});
+   gl.setTerrain({source:'dem',exaggeration:1.35});
+  }else if(gl.getSource('dem'))gl.removeSource('dem');
+  radar();resize();map.fire('viewreset');map.fire('moveend');schedule();
+ }
+ async function set(next,force=false){
+  if(next==='original'){close();return}
+  const state=getState(),bright=state.settings.theme==='bright',base=state.settings.basemap;
+  mode=next;
+  if(active&&!force&&bright===light&&base===lastBase){apply();return}
+  const id=++revision;abort?.abort();abort=new AbortController();
+  light=bright;lastBase=base;
   try{
-   const style=await styleFor(light,AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]));
+   const style=await styleFor(light,AbortSignal.any([abort.signal,AbortSignal.timeout(18000)]));
    if(id!==revision)return;
-   if(gl){if(gl.getTerrain())gl.setTerrain(null);gl.setStyle(style,{diff:false});return}
-   gl=new maplibregl.Map({container:stage,style,center:[home.lng,home.lat],zoom:map.getZoom()-1,maxPitch:75,attributionControl:false});
-   gl.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
-   gl.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors'}));
-   gl.on('styleimagemissing',({id})=>{
-    if(!['circle-11','wood-pattern'].includes(id)||gl.hasImage(id))return;
-    const c=document.createElement('canvas');c.width=c.height=11;const ctx=c.getContext('2d');
-    ctx.fillStyle=light?'#506880':'#adc9dd';ctx.beginPath();ctx.arc(5.5,5.5,id==='circle-11'?3:1,0,2*Math.PI);ctx.fill();
-    gl.addImage(id,ctx.getImageData(0,0,11,11));
-   });
-   gl.on('style.load',setup);
-   gl.on('error',e=>{say('圖資載入異常 · '+e.error.message);console.warn(e.error.message)});
-   gl.on('move',()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(update)});
-   gl.on('idle',update);
-  }catch(e){if(id===revision)say('無法啟動 WebGL，請檢查連線與硬體加速。'+e.message)}
+   if(base==='satellite'||base==='street'){
+    const url=base==='satellite'?'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}':'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    style.sources={base:{type:'raster',tiles:[url],tileSize:256,maxzoom:19}};
+    style.layers=[{id:'base',type:'raster',source:'base'}];
+   }
+   if(gl){gl.setStyle(style,{diff:false});return}
+   stage.hidden=false;
+   gl=new maplibregl.Map({container:stage,interactive:false,attributionControl:false,canvasContextAttributes:{preserveDrawingBuffer:true},maxPitch:70,style,...camera()});
+   gl.on('style.load',apply);
+   gl.on('error',e=>{if(!active)toast(e.error.message)});
+  }catch(e){if(id===revision){close();throw e}}
  }
- dialog.onclose=()=>{
-  revision++;controller?.abort();cancelAnimationFrame(frame);
-  if(gl){const pos=gl.getCenter().wrap(),z=gl.getZoom();gl.remove();map.setView([pos.lat,pos.lng],z+1,{animate:false})}
-  dialog.remove();
+ function guard(e){
+  if(!active||mode!=='globe'||map.getZoom()>6)return;
+  const pt=map.mouseEventToContainerPoint(e);
+  const actual=screen(inverse(pt));
+  if(!actual||actual.distanceTo(pt)>3){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}
+ }
+ for(const type of ['click','dblclick','pointerdown','mousedown','mousemove'])host.addEventListener(type,guard,true);
+ return {set,close,get active(){return active},get mode(){return mode},
+  rotate(v){bearing=v;wrapper.style.setProperty('--north-angle',-v+'deg');sync()},
+  tilt(v){pitch=v;sync()},
+  refresh(){if(active&&(getState().settings.theme==='bright')!==light)return set(mode,true)},
+  async ready(){if(!active)return;if(!gl.loaded())await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('圖資尚未載入完成，請重試')),20000);gl.once('idle',()=>{clearTimeout(t);resolve()})});repaint()}
  };
- q('[data-back]').onclick=()=>dialog.close();
- q('[data-retry]').onclick=refresh;
- q('[data-theme]').onclick=()=>{theme();light=state.settings.theme==='bright';refresh()};
- q('[data-layer]').onclick=()=>{if(ready){visible=!visible;showLayers()}};
- for(const b of dialog.querySelectorAll('[data-mode]'))b.onclick=()=>switchMode(b.dataset.mode);
- q('[data-mount]').onclick=()=>{if(!ready)return;switchMode('terrain',false);gl.easeTo({center:[121.05,23.48],zoom:10.6,pitch:63,bearing:-22,duration:1000})};
- pitch.oninput=()=>{if(ready)gl.setPitch(+pitch.value)};
- say('啟動 WebGL…');
- try{await load('vendor/maplibre-gl.js','maplibregl');if(dialog.open)await refresh()}catch{say('無法載入 MapLibre，請重新連線')}
 }
