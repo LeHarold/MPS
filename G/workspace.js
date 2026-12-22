@@ -1,10 +1,10 @@
 const layerVersions=new WeakMap();
 import {symbolSVG,briefing,icons,csvPoints,solarPanel,meeting,edgeDistance} from './mission-extras.mjs';
 let ownFix=null,chosen=[],lookupTraffic=()=>null,lastAlert='';
-import {weatherTime,parsePair,installTapZoom,installMobileTools,airportWeather,installPaste,decimalStep} from './mobile-tools.mjs?v=277';
-import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=277';
-import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=277';
-import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=277';
+import {weatherTime,parsePair,installTapZoom,installMobileTools,airportWeather,installPaste,decimalStep} from './mobile-tools.mjs?v=275';
+import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=275';
+import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=275';
+import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=258';
 import {mountRegionalAirways} from './regional-airways.mjs?v=258';
 import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=258';
 import {ObjectSpatialIndex,simplifyDisplay,detailBucket,diffVisible} from './spatial-objects.mjs?v=191';
@@ -27,20 +27,20 @@ import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=277';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=275';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const guidePractice=location.pathname.endsWith('/practice.html');
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
   ? [{},{}]
-  : await Promise.all([import('./live-vehicles.mjs?v=277'),import('./device-transfer.mjs?v=191')]);
+  : await Promise.all([import('./live-vehicles.mjs?v=275'),import('./device-transfer.mjs?v=191')]);
 let scheduleGoogleSync=()=>{};
 let featuresUnlocked=false;
 const extraTools=[];
 const canPackageWebsite=()=>!offlineBundle;
 
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
-import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=277';
+import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=275';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
 import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=258';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
@@ -53,10 +53,10 @@ const workspaceStorage = await openWorkspaceStorage(error => {
 if(offlineBundle&&!workspaceStorage.getItem('map-workspace-project-v2')){
   try{workspaceStorage.setItem('map-workspace-project-v2',JSON.stringify(window.MPS_BUNDLE.state));}catch{}
 }
-import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=277';
+import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=275';
 import {positionFromAnchor,resizeFromAnchor,positionFromRulerEnd,resizeFromRulerEnd,rulerContact,labelLayout,cursorVisibility,snapRulerToPoint} from './instrument-lock.mjs?v=191';
 import {sampleGrid,openElevationStore,terrainCoordinate,sampleTerrainTile} from './elevation-store.mjs?v=191';
-import {createWaypointPicker} from './waypoint-picker.mjs?v=277';
+import {createWaypointPicker} from './waypoint-picker.mjs?v=275';
 import {synchronizeCoordinateColors,resolveObjectColor,resolvePointColor,distance,factor,rad,snapRulerEndpoints,pointOnInstrument,gestureAngle,angleDelta,niceInterval,validateRange,duplicateLayer,validateProject} from './workspace-model.mjs?v=258';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),clone=x=>structuredClone(x),STORE='map-workspace-project-v2';
 const terrainHeightCache=new Map(),terrainHeightJobs=new Map(),terrainHeightBindings=new Set();let terrainHeightQueue=[],terrainHeightActive=0,terrainScanTimer;
@@ -284,7 +284,7 @@ $('route-search').oninput=renderRouteList;for(const id of ['routes-all','routes-
 function renderReferences(){referenceGroup.clearLayers();referencePaths.clear();$('reference-list').replaceChildren();for(const ref of references){const entry=document.createElement('div');entry.className='reference-entry';entry.dataset.workspaceKey='reference:'+ref.id;const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=state.settings.referenceVisibility?.[ref.id]!==false;input.setAttribute('aria-label','顯示 '+ref.name);label.append(input,document.createTextNode(ref.name));const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='各頂點經緯度與來源';const note=document.createElement('p');note.className='reference-note';note.textContent=ref.note+' 資料日期：'+ref.date;const link=document.createElement('a');link.href=ref.source;link.textContent=ref.sourceLabel+' ↗';link.target='_blank';link.rel='noopener';details.append(summary,note,makePointsTable(ref.points,ref.pointNames?i=>ref.pointNames[i]:ref.name),link);if(ref.additionalSource){const a=document.createElement('a');a.href=ref.additionalSource;a.textContent=ref.id==='strait-median'?'立法院公開議事錄佐證 ↗':'官方基點座標表 ↗';a.target='_blank';a.rel='noopener';details.append(document.createElement('br'),a)}const copy=document.createElement('button');copy.textContent='建立可修改副本';copy.onclick=()=>{snapshot();const layer={id:uid(),name:ref.name+' 副本',visible:true,objects:[{id:uid(),name:ref.name,type:ref.type,points:clone(ref.pathPoints||ref.points),color:ref.color,description:ref.note+'\n來源：'+ref.source}]};state.layers.push(layer);state.activeLayerId=layer.id;save('已建立獨立參考圖層副本，原始參考資料不變');renderObjects();renderLayers();openPanel('layers-panel')};details.append(document.createElement('br'),copy,makeLocateButton({key:'reference:'+ref.id,name:ref.name,points:ref.pathPoints||ref.points,panel:'reference-panel'}));entry.append(label,opacityControl(ref.name,state.settings.referenceOpacity?.[ref.id]??1,value=>{state.settings.referenceOpacity||={};state.settings.referenceOpacity[ref.id]=value;applyReferenceOpacity();save()}),details);$('reference-list').append(entry);const drawRef=()=>{if(!input.checked)return;const options={pane:'referencePane',interactive:false,referenceId:ref.id,color:ref.color,weight:2,dashArray:'8 6',fillOpacity:.025,bubblingMouseEvents:false};const line=(ref.type==='polygon'?L.polygon(ref.pathPoints||ref.points,options):L.polyline(ref.pathPoints||ref.points,options)).addTo(referenceGroup).bindTooltip(ref.name);referencePaths.set(ref.id,line);ref.points.forEach((p,i)=>L.circleMarker(p,{pane:'referencePointPane',className:'reference-pin',referenceId:ref.id,radius:5*pointSize(ref.name),color:ref.color,fillOpacity:1,bubblingMouseEvents:false}).addTo(referenceGroup).bindPopup(showPointPopup(ref.pointNames?.[i]||ref.name,p,ref.source)).on('click',e=>{if(tool==='tape'){L.DomEvent.stopPropagation(e);map.closePopup();pickTape(p,ref.pointNames?.[i]||ref.name)}}).on('dblclick',e=>{L.DomEvent.stopPropagation(e);if(tool==='pan')revealWorkspaceItem('reference:'+ref.id)}))};input.onchange=()=>{state.settings.referenceVisibility||={};state.settings.referenceVisibility[ref.id]=input.checked;save();renderReferences()};drawRef()}applyReferenceOpacity();updateOpacityInputs()}
 map.createPane('basePane');map.getPane('basePane').style.zIndex='200';map.getPane('basePane').style.pointerEvents='none';
 const offlineBasemapLayers=new Map();
-function setBasemap(){map.getContainer().parentElement.classList.remove('street-basemap');for(const layer of [land,street,satellite,...offlineBasemapLayers.values()])map.removeLayer(layer);if(map.mpsProjectLine){applyBasemapOpacity();return}const preferred=state.settings.basemap;const pack=offlineBasemapLayers.get(preferred);if(pack){pack.addTo(map);$('basemap-status').textContent='使用本機離線圖包';applyBasemapOpacity();return;}const base=navigator.onLine&&!['protomaps','sentinel2'].includes(preferred)?preferred:'vector';(base==='satellite'?satellite:base==='street'?street:land).addTo(map);map.getContainer().parentElement.classList.toggle('street-basemap',base==='street');$('basemap-status').textContent=base==='vector'?(['protomaps','sentinel2'].includes(preferred)?'此裝置尚無所選圖包，目前顯示離線向量':preferred==='vector'?'離線海岸線與國界':'已切換離線向量；連線後恢復慣用底圖'):base==='satellite'?'Esri 衛星／航照影像，非即時；需網路':'OpenStreetMap 街道圖；需網路';applyBasemapOpacity()}
+function setBasemap(){map.getContainer().parentElement.classList.remove('street-basemap');for(const layer of [land,street,satellite,...offlineBasemapLayers.values()])map.removeLayer(layer);const preferred=state.settings.basemap;const pack=offlineBasemapLayers.get(preferred);if(pack){pack.addTo(map);$('basemap-status').textContent='使用本機離線圖包';applyBasemapOpacity();return;}const base=navigator.onLine&&!['protomaps','sentinel2'].includes(preferred)?preferred:'vector';(base==='satellite'?satellite:base==='street'?street:land).addTo(map);map.getContainer().parentElement.classList.toggle('street-basemap',base==='street');$('basemap-status').textContent=base==='vector'?(['protomaps','sentinel2'].includes(preferred)?'此裝置尚無所選圖包，目前顯示離線向量':preferred==='vector'?'離線海岸線與國界':'已切換離線向量；連線後恢復慣用底圖'):base==='satellite'?'Esri 衛星／航照影像，非即時；需網路':'OpenStreetMap 街道圖；需網路';applyBasemapOpacity()}
 $('basemap').onchange=()=>{state.settings.basemap=$('basemap').value;setBasemap();save()};for(const layer of [street,satellite])layer.on('tileerror',()=>$('basemap-status').textContent='部分影像載入失敗，請檢查連線或切換離線向量底圖');
 function renderGrid(){grid.clearLayers();if(!state.settings.grid)return;const b=map.getBounds(),zoom=map.getZoom(),step=zoom<4?10:zoom<6?5:zoom<8?1:zoom<11?.25:.05;for(let x=Math.ceil(b.getWest()/step)*step;x<=b.getEast();x+=step)L.polyline([[-85,x],[85,x]],{color:'#8ea7b5',weight:1,opacity:.15,interactive:false}).addTo(grid);for(let y=Math.max(-85,Math.ceil(b.getSouth()/step)*step);y<=Math.min(85,b.getNorth());y+=step)L.polyline([[y,b.getWest()],[y,(b.getWest()+b.getEast())/2],[y,b.getEast()]],{color:'#8ea7b5',weight:1,opacity:.15,interactive:false}).addTo(grid)}
 $('grid').onchange=()=>{state.settings.grid=$('grid').checked;renderGrid();save()};$('taiwan').onclick=()=>map.setView([24,121],6);$('asia').onclick=()=>map.fitBounds([[2,67],[52,150]]);
@@ -499,7 +499,7 @@ function addAreaName(group,points,name,opacity,key){const content=document.creat
 function positionAreaName(label){const el=label.getElement();if(!el)return;const width=el.offsetWidth,height=el.offsetHeight,p=lowerLeftLabel(label.areaPoints.map(p=>map.latLngToLayerPoint(p)),width,height);el.style.visibility=p?'visible':'hidden';if(p)label.setLatLng(map.layerPointToLatLng([p.x+width/2,p.y+height/2]))}
 function repositionAreaNames(){for(const group of [draw,referenceGroup])eachSpatialLayer(group,l=>{if(l.areaPoints)positionAreaName(l)})}
 
-function applyBasemapOpacity(){map.fire('baselayerchange');const alpha=clampOpacity(state.settings.baseOpacity);street.setOpacity(alpha);satellite.setOpacity(alpha);for(const layer of offlineBasemapLayers.values())layer.setOpacity(alpha);land.eachLayer(l=>{l.setStyle?.({opacity:alpha,fillOpacity:.9*alpha})});street.bringToBack();satellite.bringToBack()}
+function applyBasemapOpacity(){const alpha=clampOpacity(state.settings.baseOpacity);street.setOpacity(alpha);satellite.setOpacity(alpha);for(const layer of offlineBasemapLayers.values())layer.setOpacity(alpha);land.eachLayer(l=>{l.setStyle?.({opacity:alpha,fillOpacity:.9*alpha})});street.bringToBack();satellite.bringToBack()}
 function applyRouteOpacity(){routeLines.eachLayer(l=>{const name=[...routePaths].find(([,v])=>v===l)?.[0],prefs=state.settings.routeStyles?.[name]||{};l.setStyle({opacity:clampOpacity(state.settings.routeOpacity)*(prefs.opacity??1),color:prefs.color||state.settings.routeColor||'#6ed7bd'});if(state.settings.routeNames)l.bindTooltip(l.getPopup()?.getContent()?.querySelector('b')?.textContent||'',{permanent:true})});fixes.eachLayer(l=>l.setStyle?.({opacity:clampOpacity(state.settings.fixOpacity),fillOpacity:clampOpacity(state.settings.fixOpacity)}))}
 function applyReferenceOpacity(){referenceGroup.getLayers().filter(l=>l.areaPoints).forEach(l=>referenceGroup.removeLayer(l));referenceGroup.eachLayer(l=>{const id=l.options.referenceId,ref=references.find(r=>r.id===id),prefs=state.settings.referenceStyles?.[id]||{};l.setStyle?.({opacity:clampOpacity(state.settings.referenceOpacity?.[id]),fillOpacity:(l instanceof L.CircleMarker?1:.025)*clampOpacity(state.settings.referenceOpacity?.[id]),color:prefs.color||ref?.color});l.unbindTooltip();if(l instanceof L.CircleMarker){const at=l.getLatLng(),i=ref.points.findIndex(p=>Math.abs(p[0]-at.lat)<1e-7&&Math.abs(p[1]-at.lng)<1e-7),name=ref.pointNames?.[i]||ref.name;l.bindTooltip(name,{permanent:nameVisible(prefs,ref.type==='polygon'?'pointNames':'names')});const el=l.getElement();if(el){el.setAttribute('role','button');el.setAttribute('aria-label',name)}}else if(ref.type==='polygon'){if(nameVisible(prefs,'areaNames'))addAreaName(referenceGroup,ref.pathPoints||ref.points,ref.name,clampOpacity(state.settings.referenceOpacity?.[id]))}else l.bindTooltip(ref.name,{permanent:prefs.names===true})})}
 function updateOpacityInputs(){for(const [panel,key,label,apply] of [['basemap-panel','baseOpacity','底圖',applyBasemapOpacity],['routes-panel','routeOpacity','航路',applyRouteOpacity],['waypoints-panel','fixOpacity','航點',()=>waypointPicker.renderMap()]]){let mount=$(key+'-control');if(!mount){mount=document.createElement('div');mount.id=key+'-control';$(panel).querySelector('.section-body').prepend(mount)}mount.replaceChildren(opacityControl(label,state.settings[key],v=>{snapshot();state.settings[key]=v;apply();save()}));if(key!=='baseOpacity'){const setting={name:label,names:state.settings[key==='routeOpacity'?'routeNames':'fixNames']!==false,color:state.settings[key==='routeOpacity'?'routeColor':'fixColor']||'#75dfc8'};mount.append(layerStyle(setting,()=>{state.settings[key==='routeOpacity'?'routeNames':'fixNames']=setting.names;state.settings[key==='routeOpacity'?'routeColor':'fixColor']=setting.color;renderRoutes();waypointPicker.renderMap();save()}))}}for(const ref of references){const el=[...$('reference-list').children].find(n=>n.querySelector('label')?.textContent===ref.name);if(el&&!el.querySelector('.reference-style')){state.settings.referenceStyles||={};const prefs=state.settings.referenceStyles[ref.id]||={name:ref.name,names:false,color:ref.color};const row=layerStyle(prefs,()=>{applyReferenceOpacity();save()},ref.type==='polygon'?'split':'single');row.classList.add('reference-style');el.append(row)}}}
@@ -1489,7 +1489,7 @@ for(const[id,mode]of [['project-add-new','new'],['project-add-all','all'],['proj
 $('project-add-apply').onclick=async()=>{if(!stagedImport||!importSelection.size)return;const button=$('project-add-apply');button.disabled=true;try{await processing('匯入勾選項目',async report=>{report(10,'檢查合併結果');const merged=await runProjectWorker({mode:'merge',current:stagedImport.current,project:stagedImport.project,selected:[...importSelection]},(p,label)=>report(p*.25,label)),next=validateProject(merged.project);report(30,'建立匯入前保護備份');if(backupHistory)await createBackupVersion('新增匯入前自動保護');else download(JSON.stringify(captureCompleteProject(),null,2),'MPS-before-add.json','application/json');snapshot();report(70,'套用勾選項目');state=next;selected=null;inspected=null;locatedTarget=null;searchHighlights.clearLayers();$('editor-panel').hidden=true;setTool('pan');sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();await renderBackupVersions();const stats=merged.stats;$('backup-center-status').textContent='已新增 '+stats.layers+' 圖層、'+stats.objects+' 物件（含 '+stats.copies+' 份副本），套用 '+stats.settings+' 項設定及 '+stats.layerSettings+' 組圖層設定；原狀態已備份。';addJsonDialog.close();stagedImport=null;report(100)})}catch(e){$('project-add-status').textContent='匯入未完成：'+e.message}finally{button.disabled=false}};
 
 
-function runProjectWorker(input,report){if(typeof Worker==='undefined'){return Promise.resolve().then(()=>{if(input.mode==='analyze'){const project=validateProject(JSON.parse(input.text));return{project,items:planProjectImport(input.current,project)}}return mergeProjectItems(input.current,input.project,input.selected,uid)})}return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./project-merge-worker.mjs?v=277',import.meta.url),{type:'module'});worker.onmessage=e=>{if(e.data.progress!==undefined){report(e.data.progress,e.data.label);return}worker.terminate();e.data.error?reject(Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{worker.terminate();reject(Error('JSON 比較元件無法載入，請重新整理後再試'))};worker.postMessage(input)})}
+function runProjectWorker(input,report){if(typeof Worker==='undefined'){return Promise.resolve().then(()=>{if(input.mode==='analyze'){const project=validateProject(JSON.parse(input.text));return{project,items:planProjectImport(input.current,project)}}return mergeProjectItems(input.current,input.project,input.selected,uid)})}return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./project-merge-worker.mjs?v=275',import.meta.url),{type:'module'});worker.onmessage=e=>{if(e.data.progress!==undefined){report(e.data.progress,e.data.label);return}worker.terminate();e.data.error?reject(Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{worker.terminate();reject(Error('JSON 比較元件無法載入，請重新整理後再試'))};worker.postMessage(input)})}
 
 initialDataReady.then(()=>{
   restoreCompleteProject();
@@ -1727,7 +1727,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v277（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v275（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2455,7 +2455,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v277');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v275');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3700,7 +3700,7 @@ corridorButton.onclick=()=>{
 };
 
 const captureCard=uxButton('map-card-tool','匯出地圖座標圖卡',reviewIcon('download'));
-async function captureMap(report){await $('map').mpsReady?.();
+async function captureMap(report){
  const host=$('map').parentElement,center=crossPosition(),stamp=new Date();
  report(15,'準備地圖畫面');
  await loadPrintScript('vendor/html2canvas.min.js','html2canvas');
@@ -3715,7 +3715,7 @@ async function captureMap(report){await $('map').mpsReady?.();
    el.style.top=((parseFloat(style.top)||0)+m.f)+'px';
    el.style.transform='none';
   }
- },ignoreElements:el=>el.matches('.projection-picker,.leaflet-control-zoom,.scratchpad-panel,.detour-bar,#toast,.center-plot-controls')});
+ },ignoreElements:el=>el.matches('.leaflet-control-zoom,.scratchpad-panel,.detour-bar,#toast,.center-plot-controls')});
  const ctx=canvas.getContext('2d'),label=pair(center)+'  |  '+stamp.toISOString();
  ctx.font='20px system-ui';ctx.textBaseline='middle';
  const width=Math.min(ctx.measureText(label).width+24,canvas.width),top=canvas.height-38;
@@ -3800,7 +3800,7 @@ pointerProbe.onclick=()=>{
  collapseWorkspace(true);paintPointerReport();
 };
 function mouseProbeSummary(){
- return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v277｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v275｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 }
 const paintPointerReport=frameTask(()=>{if(!pointerReport.hidden)pointerReport.textContent=mouseProbeSummary();});
 if(!pointerReport.hidden)paintPointerReport();
@@ -4414,7 +4414,7 @@ audit.onclick=async()=>{
  const panel=$('offline-readiness');panel.open=true;
  const check=panel.querySelector('button');await check.onclick();
  const d=utility('離線健檢'),p=document.createElement('p');
- p.textContent=['MPS v277',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
+ p.textContent=['MPS v275',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
  const b=document.createElement('button');b.textContent='下載報告';b.onclick=()=>download(p.textContent,'MPS-check.txt','text/plain');d.append(p,b)
 };
 function describeMap(){
@@ -4472,67 +4472,4 @@ if(!offlineBundle){
  if(run===revision)status.textContent=status.textContent.replace('更新中…','');
  }
  weather.onchange=weather.querySelector('button').onclick=refresh;
-}
-
-if(!offlineBundle){
- const host=$('map'),wrap=host.parentElement,stage=document.createElement('div');
- stage.className='mps-webgl';stage.hidden=true;host.before(stage);
- const controls=document.createElement('div');
- controls.className='projection-picker';
- controls.innerHTML='<select aria-label="地圖投影" id="map-projection"><option value="original">平面</option><option value="flat">向量平面</option><option value="terrain">3D 地形</option><option value="globe">地球儀</option></select><details hidden><summary>視角</summary><div><label>傾角<input type="range" min="0" max="65" value="55"></label><label>方向<input type="range" min="-180" max="180" value="0"></label><button type="button">中央山脈</button><button type="button">北向上</button></div></details>';
- wrap.append(controls);
- const select=controls.firstChild,options=controls.lastChild,[pitch,bearing]=options.querySelectorAll('input'),[mount,north]=options.querySelectorAll('button');
- const credit=document.createElement('small');credit.className='gl-credit';credit.hidden=true;wrap.append(credit);
- let engine,priorZoom;
- const reset=()=>{engine?.close();setBasemap();select.value='original';options.hidden=credit.hidden=true;options.open=false};
- function draw(){
-  if(!engine?.active)return;
-  stage.style.opacity=state.settings.baseOpacity??1;
-  renderInstruments();updateScale();updateCompassGeometry();scheduleLabelLayout();
- }
- async function change(){
-  const mode=select.value;
-  if(mode==='original'){reset();if(priorZoom!=null){map.setZoom(priorZoom);priorZoom=null}return}
-  if(!navigator.onLine){reset();toast('立體圖資需連線，已返回平面');return}
-  select.disabled=true;
-  try{
-   if(!engine){
-    const link=document.createElement('link');link.rel='stylesheet';link.href='vendor/maplibre-gl.css';document.head.append(link);
-    await loadPrintScript('vendor/maplibre-gl.js','maplibregl');
-    const {integrate}=await import('./gl-view.mjs?v=277');
-    engine=integrate({detach:()=>{for(const layer of [land,street,satellite,...offlineBasemapLayers.values()])map.removeLayer(layer)},map,stage,getState:()=>state,redraw:draw,toast});
-   }
-   if(mode==='globe'&&priorZoom==null){priorZoom=map.getZoom();map.setZoom(Math.max(map.getMinZoom(),2.4))}
-   if(mode!=='globe'&&priorZoom!=null){map.setZoom(priorZoom);priorZoom=null}
-   if(mode==='terrain'&&map.getZoom()<9)map.setZoom(10);
-   await engine.set(mode);
-   options.hidden=mode==='flat';pitch.parentElement.hidden=mode!=='terrain';
-   credit.hidden=false;credit.textContent=({satellite:'© Esri / Maxar',street:'© OpenStreetMap contributors'})[state.settings.basemap]||'OpenFreeMap · © OpenMapTiles · © OpenStreetMap';
-   if(mode==='terrain')credit.textContent+=' · AWS / Mapzen 1.35×';
-  }catch(error){reset();toast(error.message)}
-  finally{select.disabled=false}
- }
- select.onchange=change;
- pitch.oninput=()=>engine.tilt(+pitch.value);
- bearing.oninput=()=>engine.rotate(+bearing.value);
- north.onclick=()=>{bearing.value=0;engine.rotate(0)};
- mount.onclick=async()=>{priorZoom=null;map.setView([23.48,121.05],11.5);select.value='terrain';pitch.value=60;pitch.oninput();bearing.value=-20;bearing.oninput();await change();options.open=false};
- themeButton.addEventListener('click',()=>engine?.refresh()?.catch(e=>{reset();toast(e.message)}));
- $('basemap').addEventListener('change',()=>{if(engine?.active){if(offlineBasemapLayers.has(state.settings.basemap))reset();else change()}});
- window.addEventListener('offline',()=>{if(engine?.active)reset()});
- map.on('baselayerchange',draw);
- const screenPrint=document.createElement('button');screenPrint.type='button';screenPrint.textContent='目前視角 PDF（非等比例）';
- printDialog.querySelector('h2').after(screenPrint);
- screenPrint.onclick=()=>processing('目前視角 PDF',async report=>{
-  screenPrint.disabled=true;
-  try{
-   await loadPrintScript('vendor/jspdf.umd.min.js','jspdf');
-   const canvas=await captureMap(report);
-   const pdf=new jspdf.jsPDF({orientation:canvas.width>canvas.height?'landscape':'portrait',unit:'mm',format:$('print-paper').value});
-   const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight(),s=Math.min(w/canvas.width,h/canvas.height);
-   pdf.addImage(canvas.toDataURL('image/jpeg',.96),'JPEG',(w-s*canvas.width)/2,(h-s*canvas.height)/2,s*canvas.width,s*canvas.height);
-   pdf.save('MPS-'+new Date().toISOString().replace(/[:.]/g,'-')+'.pdf');
-  }finally{screenPrint.disabled=false}
- }).catch(e=>toast(e.message));
- host.mpsReady=()=>engine?.ready();
 }

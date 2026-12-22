@@ -48,7 +48,6 @@ export function installContinuousWorld(L,map){
    for(const ring of latlngs)projectPath(ring,result,bounds);
    return;
   }
-  if(map.mpsProjectLine)return map.mpsProjectLine(latlngs,result,bounds);
   const longitude=unwrapLongitudes(latlngs);
   let west=Infinity,east=-Infinity;
   for(const value of longitude){west=Math.min(west,value);east=Math.max(east,value)}
