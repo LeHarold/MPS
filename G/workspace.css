@@ -590,3 +590,13 @@ body>.export-retry{position:fixed;bottom:65px;right:10px;z-index:12000;max-width
 .utility pre{overflow:auto;white-space:pre}
 #workspace .dial-resize label{display:block!important;white-space:nowrap!important}
 #workspace .dial-resize output{display:inline-block}
+
+/* Keep the cursor strip above map graphics when the mobile footer wraps. */
+.map-wrap .bottom{z-index:675}
+.bright-mode .leaflet-popup-content details:has(>input[type=date])>summary,
+.bright-mode .leaflet-popup-content input[type=date]{
+ color-scheme:light;background:#e3eff4!important;color:#102f40!important;
+ -webkit-text-fill-color:#102f40;border:1px solid #668695;border-radius:5px;
+ box-sizing:border-box;width:100%;min-width:0;padding:6px
+}
+.bright-mode .leaflet-popup-content input[type=date]{background:#fff!important}
