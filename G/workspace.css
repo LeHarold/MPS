@@ -630,8 +630,8 @@ body.toolbar-captions .toolbar :is(button,.icon-button,label.icon-button):not(.t
 body.toolbar-captions .toolbar [data-caption]::after{position:static;white-space:nowrap;width:auto}
 body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!important;-webkit-appearance:none!important;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;background-position:calc(100% - 12px) 50%,calc(100% - 7px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important;padding-right:21px!important}
 @media(pointer:coarse),(max-width:720px){
- body :is(#workspace,header,dialog) :is(input,select,textarea){font-size:16px!important}
- body :is(#workspace,header,dialog) :is(button,select,input:not([type=checkbox],[type=radio],[type=color],[type=range])):not(.color-swatch){min-height:44px!important}
+ body :is(#workspace,dialog) :is(input,select,textarea){font-size:16px!important}
+ body :is(#workspace,dialog) :is(button,select,input:not([type=checkbox],[type=radio],[type=color],[type=range])):not(.color-swatch){min-height:44px!important}
  #workspace :is(input[type=checkbox],input[type=radio]){width:18px;height:18px;flex:none;position:relative}
  #workspace :is(input[type=checkbox],input[type=radio])::before{content:'';position:absolute;inset:-12px}
  #workspace summary .sort-grip{min-width:38px;min-height:44px}
@@ -641,11 +641,10 @@ body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!impo
 @media(max-width:720px),(max-height:500px) and (pointer:coarse){
  body main{display:block!important;position:relative}
  body main .map-wrap{height:100%;width:100%}
- body:not(.collapsed) main aside#workspace{position:absolute!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;height:var(--sheet,45dvh)!important;max-height:90dvh!important;box-sizing:border-box;z-index:1900;border-radius:16px 16px 0 0;overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 10px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0003;scroll-padding-top:52px}
- body:not(.collapsed) main aside#workspace.sheet-full{height:var(--sheet,90dvh)!important}
+
+
  body main aside#workspace .workspace-heading{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;z-index:30;background:var(--panel);margin:0;height:48px}
  #sheet-size{flex:1;touch-action:none}#sheet-close{display:block;width:44px;font-size:21px}
- .workspace-resize-handle{display:none!important}
  #workspace #layer-tools{top:48px}
  #workspace :is(#layer-list,.layer-object-scroll,.layer-group-scroll,.layer-entry,.layer-ui-group,#layers-panel,.section-body){height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
  #workspace #layer-list .layer-entry>details>summary{display:flex!important;gap:10px;min-height:44px}
@@ -655,9 +654,9 @@ body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!impo
  #workspace :is(.layer-entry,.layer-object-scroll) summary input{margin-inline:6px!important}
  #workspace #editor-panel label:not(:has(input[type=checkbox])){white-space:normal;overflow-wrap:break-word}
  #workspace #editor-panel .edit-actions{bottom:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
- body header .unit-layer-stack{width:clamp(76px,24vw,118px)!important;height:auto!important;display:flex!important;flex-direction:row;align-items:center}
- body header #unit-status{width:44px!important;min-width:44px!important}
- body header #mobile-active-layer{width:100%!important;min-width:60px!important;max-width:none!important;text-overflow:ellipsis;display:block!important}
+
+
+
 }
 
 #workspace .layer-actions{margin-bottom:3px}
@@ -667,9 +666,9 @@ body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!impo
 #workspace #batch-actions{display:flex;gap:4px}
 #workspace #batch-actions[hidden]{display:none!important}
 @media(max-width:720px),(max-height:500px) and (pointer:coarse){
- body header .unit-layer-stack{width:clamp(125px,34vw,170px)!important;flex-shrink:0}
+
  body header .header-status{flex-shrink:0}
- body header #mobile-active-layer{width:calc(100% - 46px)!important;min-width:0!important}
+
  body .toolbar{min-width:0}
  #workspace.sheet-full .layer-entry>details>summary{scroll-margin-top:152px}
  #workspace .layer-object-scroll [data-object-id]{scroll-margin-top:204px}
@@ -677,12 +676,23 @@ body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!impo
  #workspace #layer-tools{padding:2px 0}
  #workspace #layer-list.drilling .layer-entry>details>summary{top:150px}
 }
-@media(min-width:721px) and (min-height:501px){#workspace #sheet-size{display:none}#workspace .workspace-heading:before{content:'工作空間'}#workspace #layer-tools{position:static}}
+@media(min-width:721px) and (min-height:501px){#workspace #sheet-size{display:none}#workspace #layer-tools{position:static}}
 
 body.toolbar-captions header .toolbar :is(.icon-button,.tool-dropdown,button[data-caption]){flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
 #workspace .layer-object-scroll{scroll-margin-top:158px}
 @media(max-height:500px) and (pointer:coarse){
- body:not(.collapsed) main aside#workspace{height:var(--sheet,75dvh)!important}
+
  #workspace #layer-tools{position:static}
  #workspace #layer-list.drilling .layer-entry>details>summary{top:48px}
+}
+
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ main{--drawer-width:min(var(--workspace-width,230px),calc(100% - 44px - env(safe-area-inset-left,0px)))}
+ body:not(.collapsed) main aside#workspace{position:absolute!important;inset:0 auto 0 env(safe-area-inset-left,0px)!important;width:var(--drawer-width)!important;max-width:none!important;height:100%!important;box-sizing:border-box;z-index:1900;overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 8px calc(18px + env(safe-area-inset-bottom));box-shadow:4px 0 16px #0003;scroll-padding-top:52px}
+ body:not(.collapsed) main .workspace-resize-handle{display:block!important;position:absolute;inset:0 auto 0 calc(var(--drawer-width) + env(safe-area-inset-left,0px));transform:translateX(-50%);width:16px;touch-action:none;cursor:ew-resize;z-index:1901}
+ main .workspace-resize-handle::after{content:'';position:absolute;top:45%;left:6px;width:4px;height:48px;border-radius:4px;background:var(--mint);opacity:.9}
+ #workspace #layer-tools button{font-size:12px;padding-inline:1px}
+ #workspace #layer-tools .layer-breadcrumb button{min-width:34px}
+ #workspace .layer-actions{gap:2px}
+ #workspace .layer-name{min-width:54px}
 }
