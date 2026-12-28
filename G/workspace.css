@@ -522,8 +522,8 @@ body.leaflet-dragging.mouse-mode #map.leaflet-grab{cursor:grabbing!important}
  header .unit-layer-stack{display:grid;grid-template-columns:minmax(0,1fr);width:5.5em;gap:2px}
  header .unit-layer-stack :is(#unit-status,#mobile-active-layer){display:block;box-sizing:border-box;appearance:none;width:100%;height:20px;min-width:0;min-height:0;margin:0;padding:0 3px;border:1px solid #44695f;border-radius:4px;background:var(--panel);color:var(--text);font:inherit!important;font-weight:700!important;text-align:center;text-align-last:center;text-overflow:ellipsis;white-space:nowrap}
 }
-#layer-list::after,.layer-group-scroll::after{content:"";display:block;height:var(--layer-scroll-tail,0px)}
-#layer-list,.layer-group-scroll{--layer-scroll-tail:0px}
+
+
 
 dialog select,#workspace select:not([multiple]),.scratchpad-panel select{
  appearance:none;box-sizing:border-box;max-width:100%;min-width:0;
@@ -600,3 +600,89 @@ body>.export-retry{position:fixed;bottom:65px;right:10px;z-index:12000;max-width
  box-sizing:border-box;width:100%;min-width:0;padding:6px
 }
 .bright-mode .leaflet-popup-content input[type=date]{background:#fff!important}
+
+/* Layer navigation and mobile workspace */
+#workspace [hidden],#batch-dialog [hidden],#operation-pan[hidden]{display:none!important}
+#layer-tools{position:sticky;top:0;z-index:12;background:var(--panel);padding-block:4px;display:grid;gap:4px}
+#workspace #layer-tools .layer-breadcrumb{display:flex!important;align-items:center;gap:3px}
+#layer-tools .layer-breadcrumb>:is(label,span){display:none}
+#layer-tools #active-layer{min-width:0;flex:1}
+.layer-actions,#batch-actions{display:flex;gap:3px}
+#workspace :is(.layer-actions,#batch-actions) button{flex:1;min-width:0;padding-inline:2px;white-space:nowrap}
+#layer-query{width:0;flex:1;min-width:0}
+#layer-kind{max-width:43%}
+#workspace summary .sort-grip{display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;flex:none;min-width:23px;min-height:26px;opacity:.8;user-select:none}
+#workspace .layer-entry>details>summary{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+#workspace .layer-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#workspace .layer-ui-group{border-inline-start:3px solid var(--mint)}
+#workspace .layer-entry small{white-space:nowrap}
+#workspace .edit-actions{position:sticky;bottom:0;background:var(--panel);padding:5px 0;z-index:15}
+#editor-panel .editor-advanced{margin-block:8px}
+#batch-dialog{width:min(390px,94vw);max-height:85dvh;overflow:auto}
+#batch-dialog label{display:grid;gap:4px;margin-block:9px}
+#batch-dialog li{padding:5px;overflow-wrap:anywhere}
+#batch-dialog output{display:block;margin-bottom:10px}
+#map .object-cluster{display:grid;place-items:center;color:#fff;background:#12665d;border:2px solid white;border-radius:50%;font:bold 14px system-ui;box-shadow:0 2px 7px #0005}
+#sheet-close{display:none}
+#workspace #sheet-size{background:none;border:0;color:inherit}
+#objects{display:none!important}
+body.toolbar-captions .toolbar :is(button,.icon-button,label.icon-button):not(.toolbar-scroll-next){width:auto!important;min-width:44px!important;max-width:none;flex:0 0 auto!important}
+body.toolbar-captions .toolbar [data-caption]::after{position:static;white-space:nowrap;width:auto}
+body :is(#workspace,dialog,.toolbar) select:not([multiple]){appearance:none!important;-webkit-appearance:none!important;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;background-position:calc(100% - 12px) 50%,calc(100% - 7px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important;padding-right:21px!important}
+@media(pointer:coarse),(max-width:720px){
+ body :is(#workspace,header,dialog) :is(input,select,textarea){font-size:16px!important}
+ body :is(#workspace,header,dialog) :is(button,select,input:not([type=checkbox],[type=radio],[type=color],[type=range])):not(.color-swatch){min-height:44px!important}
+ #workspace :is(input[type=checkbox],input[type=radio]){width:18px;height:18px;flex:none;position:relative}
+ #workspace :is(input[type=checkbox],input[type=radio])::before{content:'';position:absolute;inset:-12px}
+ #workspace summary .sort-grip{min-width:38px;min-height:44px}
+ .toolbar{scroll-padding-right:48px;padding-right:46px}
+ #operation-guide{max-width:min(270px,74vw);left:auto;right:8px}
+}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ body main{display:block!important;position:relative}
+ body main .map-wrap{height:100%;width:100%}
+ body:not(.collapsed) main aside#workspace{position:absolute!important;inset:auto 0 0!important;width:100%!important;max-width:none!important;height:var(--sheet,45dvh)!important;max-height:90dvh!important;box-sizing:border-box;z-index:1900;border-radius:16px 16px 0 0;overflow:auto;overscroll-behavior-y:contain;touch-action:pan-y;padding:0 10px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0003;scroll-padding-top:52px}
+ body:not(.collapsed) main aside#workspace.sheet-full{height:var(--sheet,90dvh)!important}
+ body main aside#workspace .workspace-heading{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;z-index:30;background:var(--panel);margin:0;height:48px}
+ #sheet-size{flex:1;touch-action:none}#sheet-close{display:block;width:44px;font-size:21px}
+ .workspace-resize-handle{display:none!important}
+ #workspace #layer-tools{top:48px}
+ #workspace :is(#layer-list,.layer-object-scroll,.layer-group-scroll,.layer-entry,.layer-ui-group,#layers-panel,.section-body){height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important}
+ #workspace #layer-list .layer-entry>details>summary{display:flex!important;gap:10px;min-height:44px}
+ #workspace #layer-list.drilling .layer-ui-group>summary{display:none}
+ #workspace #layer-list.drilling .layer-entry>details>summary{background:var(--panel)}
+ #workspace .layer-object-scroll summary{min-height:44px;overflow-wrap:anywhere}
+ #workspace :is(.layer-entry,.layer-object-scroll) summary input{margin-inline:6px!important}
+ #workspace #editor-panel label:not(:has(input[type=checkbox])){white-space:normal;overflow-wrap:break-word}
+ #workspace #editor-panel .edit-actions{bottom:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ body header .unit-layer-stack{width:clamp(76px,24vw,118px)!important;height:auto!important;display:flex!important;flex-direction:row;align-items:center}
+ body header #unit-status{width:44px!important;min-width:44px!important}
+ body header #mobile-active-layer{width:100%!important;min-width:60px!important;max-width:none!important;text-overflow:ellipsis;display:block!important}
+}
+
+#workspace .layer-actions{margin-bottom:3px}
+#workspace #layer-tools .layer-breadcrumb{margin:0}
+#workspace #layer-tools button{padding:2px 5px}
+#workspace #layer-list.drilling .layer-entry>details>summary{position:sticky;top:150px;z-index:6}
+#workspace #batch-actions{display:flex;gap:4px}
+#workspace #batch-actions[hidden]{display:none!important}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ body header .unit-layer-stack{width:clamp(125px,34vw,170px)!important;flex-shrink:0}
+ body header .header-status{flex-shrink:0}
+ body header #mobile-active-layer{width:calc(100% - 46px)!important;min-width:0!important}
+ body .toolbar{min-width:0}
+ #workspace.sheet-full .layer-entry>details>summary{scroll-margin-top:152px}
+ #workspace .layer-object-scroll [data-object-id]{scroll-margin-top:204px}
+ #workspace #layers-panel>.section-body{display:block}
+ #workspace #layer-tools{padding:2px 0}
+ #workspace #layer-list.drilling .layer-entry>details>summary{top:150px}
+}
+@media(min-width:721px) and (min-height:501px){#workspace #sheet-size{display:none}#workspace .workspace-heading:before{content:'工作空間'}#workspace #layer-tools{position:static}}
+
+body.toolbar-captions header .toolbar :is(.icon-button,.tool-dropdown,button[data-caption]){flex:0 0 auto!important;width:auto!important;min-width:max-content!important}
+#workspace .layer-object-scroll{scroll-margin-top:158px}
+@media(max-height:500px) and (pointer:coarse){
+ body:not(.collapsed) main aside#workspace{height:var(--sheet,75dvh)!important}
+ #workspace #layer-tools{position:static}
+ #workspace #layer-list.drilling .layer-entry>details>summary{top:48px}
+}
