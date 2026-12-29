@@ -1,0 +1,441 @@
+/* MPS Global Rivers Add-on Stylesheet
+ * Uses MPS CSS variables (--bg, --panel, --line, --text, --muted, --mint, --gold)
+ * and supports both Dark Mode and body.bright-mode.
+ */
+
+.mps-rivers-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mps-rivers-country-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mps-rivers-country-bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mps-rivers-filter-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mps-rivers-filter-actions button {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  padding: 6px 8px;
+}
+
+.mps-rivers-style-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mps-rivers-style-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--mint);
+}
+
+.mps-rivers-style-row input[type="color"] {
+  width: 34px;
+  height: 26px;
+  padding: 1px;
+  flex: none;
+}
+
+.mps-rivers-status {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 2px 0;
+  line-height: 1.5;
+}
+
+.mps-rivers-list {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.mps-river-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.mps-river-row:last-child {
+  border-bottom: 0;
+}
+
+.mps-river-row:hover {
+  background: color-mix(in srgb, var(--panel) 78%, var(--mint));
+}
+
+.mps-river-row.selected {
+  background: color-mix(in srgb, var(--panel) 70%, var(--gold));
+}
+
+.mps-river-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #173a4c;
+  color: #7cd4ff;
+  font: 700 10px/1 monospace;
+  flex: none;
+}
+
+.mps-river-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.mps-river-row-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mps-river-row-sub {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.mps-river-row .locate-toggle {
+  flex: none;
+  padding: 4px 7px;
+  font-size: 10px;
+}
+
+.mps-river-badge-cross {
+  display: inline-block;
+  font-size: 9px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(117, 223, 200, 0.16);
+  color: var(--mint);
+  border: 1px solid rgba(117, 223, 200, 0.35);
+  margin-left: 4px;
+}
+
+/* Floating river detail card inside .map-wrap */
+.mps-river-card {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: min(350px, calc(100% - 28px));
+  max-height: calc(100% - 88px);
+  display: flex;
+  flex-direction: column;
+  z-index: 950;
+  background: color-mix(in srgb, var(--panel) 95%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--line) 80%, #4cc3f7);
+  border-radius: 8px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  overflow: hidden;
+  animation: mps-river-card-in 180ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.mps-river-card[hidden] {
+  display: none !important;
+}
+
+@keyframes mps-river-card-in {
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.mps-river-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px 10px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 60%, var(--panel));
+}
+
+.mps-river-card-title {
+  min-width: 0;
+}
+
+.mps-river-card-title h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.mps-river-card-title small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mps-river-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+  border-radius: 5px;
+  background: transparent;
+  border-color: var(--line);
+}
+
+.mps-river-card-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mps-river-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mps-river-country-chip {
+  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #173647;
+  color: #bde6fb;
+  border: 1px solid #2e607a;
+}
+
+.mps-river-country-chip:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+
+.mps-river-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.mps-river-metric {
+  padding: 7px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  text-align: center;
+}
+
+.mps-river-metric small {
+  display: block;
+  font-size: 9px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.mps-river-metric strong {
+  display: block;
+  font-size: 12px;
+  color: #7cd4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mps-river-hit {
+  padding: 7px 9px;
+  border-radius: 5px;
+  border: 1px dashed var(--line);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mps-river-hit small {
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+.mps-river-hit-alt {
+  display: block;
+  color: var(--mint);
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.mps-river-summary {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text);
+}
+
+.mps-river-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 10px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.mps-river-facts dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mps-river-facts dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.mps-river-desc p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--text) 92%, var(--muted));
+}
+
+.mps-river-desc p:last-child {
+  margin-bottom: 0;
+}
+
+.mps-river-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.mps-river-links a {
+  color: var(--mint);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.mps-river-links a:hover {
+  text-decoration: underline;
+}
+
+.mps-river-source {
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.5;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin: 0;
+}
+
+.mps-river-card-actions {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 60%, var(--panel));
+}
+
+.mps-river-card-actions button {
+  flex: 1;
+  font-size: 11px;
+  padding: 7px 6px;
+}
+
+.mps-river-loading {
+  font-size: 11px;
+  color: var(--gold);
+  margin: 0;
+}
+
+/* River permanent labels */
+.leaflet-tooltip.mps-river-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #8ad8ff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  padding: 0 2px;
+  text-shadow: 0 0 3px #07131a, 0 0 6px #07131a;
+  pointer-events: none;
+}
+
+.leaflet-tooltip.mps-river-label::before {
+  display: none;
+}
+
+/* Bright mode overrides matching MPS workspace.css */
+.bright-mode .mps-river-rank {
+  background: #d8ecf6;
+  color: #0e5a8a;
+}
+
+.bright-mode .mps-river-country-chip {
+  background: #e1f0f7;
+  color: #0d4b73;
+  border-color: #89bad4;
+}
+
+.bright-mode .mps-river-metric strong {
+  color: #0b5d91;
+}
+
+.bright-mode .mps-river-card {
+  box-shadow: 0 12px 32px rgba(15, 38, 52, 0.22);
+  border-color: #7eaec8;
+}
+
+.bright-mode .mps-river-badge-cross {
+  background: rgba(20, 107, 88, 0.12);
+  border-color: rgba(20, 107, 88, 0.35);
+}
+
+.bright-mode .leaflet-tooltip.mps-river-label {
+  color: #0b5588;
+  text-shadow: 0 0 3px #ffffff, 0 0 5px #ffffff;
+}
+
+/* Responsive mobile bottom sheet */
+@media (max-width: 720px) {
+  .mps-river-card {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    bottom: 56px;
+    width: auto;
+    max-height: 56dvh;
+  }
+}
