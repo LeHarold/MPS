@@ -701,3 +701,31 @@ body.toolbar-captions header .toolbar :is(.icon-button,.tool-dropdown,button[dat
 header{zoom:var(--toolbar-zoom,1)}
 /* Keep the scrollport at native size and zoom its contents. */
 aside#workspace > *{zoom:var(--workspace-zoom,1)}
+
+.bright-mode #workspace-toggle,
+.bright-mode #workspace-toggle:is(:hover,:active,[aria-expanded=true]){
+ background:#dcebf0!important;
+ color:#102f40!important;
+ border-color:#78949e;
+}
+#workspace-toggle svg{color:inherit}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ body:not(.collapsed) main aside#workspace{padding-inline:2px}
+ #workspace #layers-panel > .section-body,
+ #workspace :is(#layer-list,.layer-group-scroll){padding-inline:0;margin-inline:0}
+ #workspace #layer-list .layer-entry>details>summary{
+  display:grid!important;
+  grid-template-columns:auto auto minmax(0,1fr);
+  justify-content:start;gap:2px 4px;padding-inline:3px;
+ }
+ #workspace #layer-list .layer-entry>details>summary>input{margin:0!important}
+ #workspace #layer-list .layer-entry>details>summary>.layer-name{
+  grid-column:1/-1;grid-row:2;min-width:0;white-space:normal;overflow-wrap:anywhere;
+ }
+ #workspace #layer-list .layer-entry>details>summary>small{
+  grid-column:1/-1;grid-row:3;justify-self:start;width:max-content;max-width:100%;
+ }
+ #workspace #layer-list .layer-entry>details>summary>.sort-grip{
+  grid-row:1;grid-column:3;justify-self:end;
+ }
+}
