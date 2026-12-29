@@ -735,3 +735,19 @@ button,.icon-button{border-width:1px;border-radius:3px}
 #workspace button:not(.color-swatch){padding:1px 3px}
 #workspace :is(.row,.layer-actions,#batch-actions){gap:2px}
 #workspace #layer-kind{width:100%;max-width:none}
+
+.map-wrap .bottom:not(:has(.provider-credit-strip:not([hidden]))){
+ flex-wrap:nowrap;
+ min-height:0;
+}
+.map-wrap .bottom:not(:has(.provider-credit-strip:not([hidden]))) > div:first-child{
+ display:flex;
+ align-items:baseline;
+ gap:6px;
+ min-width:0;
+ white-space:nowrap;
+}
+.map-wrap .bottom:not(:has(.provider-credit-strip:not([hidden]))) :is(small,#position,#altitude){
+ white-space:nowrap;
+ margin-block:0;
+}

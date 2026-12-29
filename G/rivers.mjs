@@ -498,9 +498,14 @@ export function createRiverController(deps = {}) {
     }
     if (destroyed || seq !== renderSeq) return;
 
-    riverGroup.clearLayers();
-    labelGroup.clearLayers();
-    activeLines.clear();
+    const wanted=new Set(visible.map(river=>river.id));
+    for(const [id,layer] of activeLines){
+      if(!wanted.has(id)){
+        riverGroup.removeLayer(layer);
+        if(layer.mpsRiverLabel)labelGroup.removeLayer(layer.mpsRiverLabel);
+        activeLines.delete(id);
+      }
+    }
 
     const bright = isBrightMode();
     const showPermLabels = settings.showNames && (zoom >= 7 || Boolean(settings.selectedCountry));
@@ -508,6 +513,14 @@ export function createRiverController(deps = {}) {
     for (const river of visible) {
       const geom = getCachedGeometry(river, zoom >= 5 || Boolean(settings.selectedCountry));
       if (!geom) continue;
+      const previous=activeLines.get(river.id);
+      const appearance=JSON.stringify([bright,settings.opacity,settings.color,settings.showNames,settings.selectedCountry,showPermLabels]);
+      if(previous?.mpsRiverGeometry===geom&&previous.mpsRiverAppearance===appearance)continue;
+      if(previous){
+        riverGroup.removeLayer(previous);
+        if(previous.mpsRiverLabel)labelGroup.removeLayer(previous.mpsRiverLabel);
+        activeLines.delete(river.id);
+      }
       const latLngs = toLeafletLatLngs(geom);
       if (!latLngs.length) continue;
       const style = riverStyleFor(river, {
@@ -564,6 +577,8 @@ export function createRiverController(deps = {}) {
         if (onRevealItem) onRevealItem(`river:${river.id}`);
       });
 
+      layer.mpsRiverGeometry=geom;
+      layer.mpsRiverAppearance=appearance;
       layer.addTo(riverGroup);
       activeLines.set(river.id, layer);
 
@@ -577,6 +592,7 @@ export function createRiverController(deps = {}) {
             className: 'mps-river-label',
             mpsCategory: 'river',
           }).setLatLng(mid).setContent(river.name || river.enName);
+          layer.mpsRiverLabel=labelTip;
           labelTip.addTo(labelGroup);
         }
       }
@@ -1210,7 +1226,7 @@ export function createRiverController(deps = {}) {
   }
 
   buildPanel();
-  map.on?.('moveend zoomend', onMapMoveEnd);
+  map.on?.('moveend', onMapMoveEnd);
 
   const ready = (async () => {
     const [idx, cDoc] = await Promise.all([
@@ -1222,7 +1238,6 @@ export function createRiverController(deps = {}) {
     countriesByCode = cDoc?.countries || {};
     riversById = new Map((indexData.rivers || []).map(r => [r.id, r]));
     populateCountryOptions();
-    await ensureOverview().catch(() => {});
     await renderMap();
     return getStats();
   })().catch(err => {
@@ -1245,7 +1260,7 @@ export function createRiverController(deps = {}) {
 
   function destroy() {
     destroyed = true;
-    map.off?.('moveend zoomend', onMapMoveEnd);
+    map.off?.('moveend', onMapMoveEnd);
     riverGroup.clearLayers();
     labelGroup.clearLayers();
     map.removeLayer?.(riverGroup);
