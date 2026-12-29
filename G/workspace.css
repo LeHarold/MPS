@@ -696,3 +696,17 @@ body.toolbar-captions header .toolbar :is(.icon-button,.tool-dropdown,button[dat
  #workspace .layer-actions{gap:2px}
  #workspace .layer-name{min-width:54px}
 }
+
+/* Interface zoom leaves the map zoom and drawer edge independent. */
+header{zoom:var(--toolbar-zoom,1)}
+aside#workspace{
+ zoom:var(--workspace-zoom,1);
+ width:calc(var(--workspace-width,230px) / var(--workspace-zoom,1));
+}
+@media(max-width:720px),(max-height:500px) and (pointer:coarse){
+ body:not(.collapsed) main aside#workspace{
+  width:calc(var(--drawer-width) / var(--workspace-zoom,1))!important;
+  height:calc(100% / var(--workspace-zoom,1))!important;
+  left:calc(env(safe-area-inset-left,0px) / var(--workspace-zoom,1))!important;
+ }
+}
