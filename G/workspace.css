@@ -751,3 +751,19 @@ button,.icon-button{border-width:1px;border-radius:3px}
  white-space:nowrap;
  margin-block:0;
 }
+
+.viewport-update-progress{
+ position:absolute;bottom:calc(var(--map-footer-height,0px) + 30px);left:50%;
+ transform:translateX(-50%);max-width:80%;z-index:890;
+ background:var(--panel);color:var(--text);border:1px solid var(--line);
+ border-radius:5px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none;
+}
+.viewport-update-progress[hidden]{display:none}
+
+#workspace .workspace-heading{gap:2px;padding:2px 3px;min-height:0;height:auto}
+#workspace .workspace-heading-line{display:flex;align-items:center;gap:3px;min-width:0;overflow-x:auto;white-space:nowrap;letter-spacing:normal;scrollbar-width:none}
+#workspace .workspace-heading-line > *{flex:none;font-size:10px;margin:0;padding:0}
+#workspace .workspace-heading-line .workspace-order-button{min-height:22px!important;padding:1px 2px}
+#workspace .workspace-heading #sheet-close{flex:none;width:24px;min-height:28px!important}
+
+#map.mps-map-zooming .leaflet-tooltip-pane{visibility:hidden}

@@ -416,12 +416,6 @@ export function createRiverController(deps = {}) {
     return [[sw.lat, west], [ne.lat, east]];
   }
 
-  function countriesInView(bounds) {
-    if (!bounds) return [];
-    return Object.values(countriesByCode)
-      .filter(c => c.bbox && bboxIntersects(c.bbox, bounds))
-      .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
-  }
 
   function resolveRegionsNeeded(rivers, zoom) {
     const regions = new Set();
@@ -481,12 +475,16 @@ export function createRiverController(deps = {}) {
 
     const zoom = map.getZoom?.() ?? 4;
     const bounds = mapBoundsAsBbox();
-    const visible = filterRiversForView(indexData.rivers, {
+    const listed = filterRiversForView(indexData.rivers, {
       settings,
       zoom,
       bounds: settings.selectedCountry ? null : bounds,
       selectedCountry: settings.selectedCountry,
     });
+
+    const visible = settings.selectedCountry && bounds
+      ? listed.filter(river => !river.bbox || bboxIntersects(river.bbox,bounds))
+      : listed;
 
     // Ensure overview & needed regional shards before swapping layers (prevents flicker)
     if (zoom <= 5) {
@@ -601,7 +599,7 @@ export function createRiverController(deps = {}) {
     if (selectedId && activeLines.has(selectedId)) {
       styleRiverLayer(selectedId);
     }
-    updatePanelList(visible);
+    updatePanelList(listed);
   }
 
   function ensureCardElement() {
@@ -885,13 +883,13 @@ export function createRiverController(deps = {}) {
 
     const filterActions = doc.createElement('div');
     filterActions.className = 'mps-rivers-filter-actions';
-    const viewCountryBtn = doc.createElement('button');
-    viewCountryBtn.type = 'button';
-    viewCountryBtn.textContent = '目前畫面國家';
+    const viewRiversBtn = doc.createElement('button');
+    viewRiversBtn.type = 'button';
+    viewRiversBtn.textContent = '目前地圖內';
     const clearCountryBtn = doc.createElement('button');
     clearCountryBtn.type = 'button';
     clearCountryBtn.textContent = '全部國家';
-    filterActions.append(viewCountryBtn, clearCountryBtn);
+    filterActions.append(viewRiversBtn, clearCountryBtn);
 
     const searchInput = doc.createElement('input');
     searchInput.type = 'search';
@@ -945,15 +943,12 @@ export function createRiverController(deps = {}) {
         renderMap();
       }
     };
-    viewCountryBtn.onclick = () => {
-      const hits = countriesInView(mapBoundsAsBbox());
-      if (!hits.length) {
-        onToast('目前畫面找不到對應國家');
-        return;
-      }
-      // Prefer TW if in viewport tightly, otherwise pick first visible country
-      const pick = hits.find(c => c.code === 'TW' && (map.getZoom?.() ?? 0) >= 6) || hits[0];
-      focusCountry(pick.code);
+    viewRiversBtn.onclick = () => {
+      searchQuery = '';
+      searchInput.value = '';
+      writeSettings({ visible: true, selectedCountry: '' });
+      syncPanelControls();
+      renderMap();
     };
     clearCountryBtn.onclick = () => {
       searchQuery = '';
@@ -1225,8 +1220,14 @@ export function createRiverController(deps = {}) {
     renderMap();
   }
 
+  function closeDetailOnMapClick(event) {
+    if (event.originalEvent?._stopped) return;
+    if (cardEl && !cardEl.hidden) closeDetail();
+  }
+
   buildPanel();
-  map.on?.('moveend', onMapMoveEnd);
+  map.on?.('click', closeDetailOnMapClick);
+  if(!deps.managedViewport)map.on?.('moveend', onMapMoveEnd);
 
   const ready = (async () => {
     const [idx, cDoc] = await Promise.all([
@@ -1261,6 +1262,7 @@ export function createRiverController(deps = {}) {
   function destroy() {
     destroyed = true;
     map.off?.('moveend', onMapMoveEnd);
+    map.off?.('click', closeDetailOnMapClick);
     riverGroup.clearLayers();
     labelGroup.clearLayers();
     map.removeLayer?.(riverGroup);
@@ -1273,6 +1275,7 @@ export function createRiverController(deps = {}) {
     syncTool,
     syncTheme,
     refresh: () => renderMap(),
+    cancelRefresh: () => { renderSeq++; },
     selectRiver,
     locateRiver,
     closeDetail,
