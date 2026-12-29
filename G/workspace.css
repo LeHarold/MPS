@@ -729,3 +729,9 @@ aside#workspace > *{zoom:var(--workspace-zoom,1)}
   grid-row:1;grid-column:3;justify-self:end;
  }
 }
+
+/* Compact button borders without reducing touch target height. */
+button,.icon-button{border-width:1px;border-radius:3px}
+#workspace button:not(.color-swatch){padding:1px 3px}
+#workspace :is(.row,.layer-actions,#batch-actions){gap:2px}
+#workspace #layer-kind{width:100%;max-width:none}

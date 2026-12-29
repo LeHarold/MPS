@@ -1,9 +1,9 @@
 const layerVersions=new WeakMap();
 import {symbolSVG,briefing,icons,csvPoints,solarPanel,meeting,edgeDistance} from './mission-extras.mjs';
 let ownFix=null,chosen=[],lookupTraffic=()=>null,lastAlert='';
-import {weatherTime,parsePair,installTapZoom,installMobileTools,airportWeather,installPaste,decimalStep} from './mobile-tools.mjs?v=286';
-import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=286';
-import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=286';
+import {weatherTime,parsePair,installTapZoom,installMobileTools,airportWeather,installPaste,decimalStep} from './mobile-tools.mjs?v=287';
+import {installScratchpad,installToolbarHints,installChecklist} from './planning-ui.mjs?v=287';
+import {reviewIcon,setupReviewTools} from './review-tools.mjs?v=287';
 import {installContinuousWorld, standardLongitude, pointsNearWorld} from './continuous-world.mjs?v=258';
 import {mountRegionalAirways} from './regional-airways.mjs?v=258';
 import {normalizePack,readBasemapPack,removeBasemapPack,downloadBasemapPack,makeOfflineBasemap} from './offline-basemaps.mjs?v=258';
@@ -27,20 +27,20 @@ import {uniqueLabelIds} from './label-visibility.mjs?v=191';
 import {outerVertices,transformPoints,nearestPathFraction} from './map-editing.mjs?v=191';
 import {createPressControls} from './press-controls.mjs?v=191';
 import {applyPointMOMs} from './point-relations.mjs?v=191';
-import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=286';
+import {connectGoogleWorkspace,validUserCode} from './google-workspace.mjs?v=287';
 import {startLicensedTool,sanitizeToolIcon} from './licensed-tools.mjs?v=191';
 const guidePractice=location.pathname.endsWith('/practice.html');
 const offlineBundle=window.MPS_BUNDLE?.format===2;
 const [{setupLiveVehicles},{setupDeviceTransfer}]=offlineBundle
   ? [{},{}]
-  : await Promise.all([import('./live-vehicles.mjs?v=286'),import('./device-transfer.mjs?v=191')]);
+  : await Promise.all([import('./live-vehicles.mjs?v=287'),import('./device-transfer.mjs?v=191')]);
 let scheduleGoogleSync=()=>{};
 let featuresUnlocked=false;
 const extraTools=[];
 const canPackageWebsite=()=>!offlineBundle;
 
 if(window.MPS_IMPORT_BUNDLE)await window.MPS_IMPORT_BUNDLE();
-import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=286';
+import {intervalPlan,placeCursorBox,extensionEndpoint} from './workspace-interactions.mjs?v=287';
 import {planProjectImport,mergeProjectItems} from './project-merge.mjs?v=191';
 import {parseSearchPosition,searchCatalog,placeLabelBoxes,labelRank,calibrationDistance,readPrintTemplate,openBackupHistory} from './workspace-ux.mjs?v=258';
 if(window.MPS_BUNDLE_READY)await window.MPS_BUNDLE_READY;
@@ -53,10 +53,10 @@ const workspaceStorage = await openWorkspaceStorage(error => {
 if(offlineBundle&&!workspaceStorage.getItem('map-workspace-project-v2')){
   try{workspaceStorage.setItem('map-workspace-project-v2',JSON.stringify(window.MPS_BUNDLE.state));}catch{}
 }
-import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=286';
+import {createBoxPointEditor,orderedPolygon} from './map-inputs.mjs?v=287';
 import {positionFromAnchor,resizeFromAnchor,positionFromRulerEnd,resizeFromRulerEnd,rulerContact,labelLayout,cursorVisibility,snapRulerToPoint} from './instrument-lock.mjs?v=191';
 import {sampleGrid,openElevationStore,terrainCoordinate,sampleTerrainTile} from './elevation-store.mjs?v=191';
-import {createWaypointPicker} from './waypoint-picker.mjs?v=286';
+import {createWaypointPicker} from './waypoint-picker.mjs?v=287';
 import {synchronizeCoordinateColors,resolveObjectColor,resolvePointColor,distance,factor,rad,snapRulerEndpoints,pointOnInstrument,gestureAngle,angleDelta,niceInterval,validateRange,duplicateLayer,validateProject} from './workspace-model.mjs?v=258';
 const $=id=>document.getElementById(id),uid=()=>crypto.randomUUID(),clone=x=>structuredClone(x),STORE='map-workspace-project-v2';
 const terrainHeightCache=new Map(),terrainHeightJobs=new Map(),terrainHeightBindings=new Set();let terrainHeightQueue=[],terrainHeightActive=0,terrainScanTimer;
@@ -1540,7 +1540,7 @@ for(const[id,mode]of [['project-add-new','new'],['project-add-all','all'],['proj
 $('project-add-apply').onclick=async()=>{if(!stagedImport||!importSelection.size)return;const button=$('project-add-apply');button.disabled=true;try{await processing('匯入勾選項目',async report=>{report(10,'檢查合併結果');const merged=await runProjectWorker({mode:'merge',current:stagedImport.current,project:stagedImport.project,selected:[...importSelection]},(p,label)=>report(p*.25,label)),next=validateProject(merged.project);report(30,'建立匯入前保護備份');if(backupHistory)await createBackupVersion('新增匯入前自動保護');else download(JSON.stringify(captureCompleteProject(),null,2),'MPS-before-add.json','application/json');snapshot();report(70,'套用勾選項目');state=next;selected=null;inspected=null;locatedTarget=null;searchHighlights.clearLayers();$('editor-panel').hidden=true;setTool('pan');sanitizePreferences();refreshUI();restoreLayout();restoreCompleteProject();save();await renderBackupVersions();const stats=merged.stats;$('backup-center-status').textContent='已新增 '+stats.layers+' 圖層、'+stats.objects+' 物件（含 '+stats.copies+' 份副本），套用 '+stats.settings+' 項設定及 '+stats.layerSettings+' 組圖層設定；原狀態已備份。';addJsonDialog.close();stagedImport=null;report(100)})}catch(e){$('project-add-status').textContent='匯入未完成：'+e.message}finally{button.disabled=false}};
 
 
-function runProjectWorker(input,report){if(typeof Worker==='undefined'){return Promise.resolve().then(()=>{if(input.mode==='analyze'){const project=validateProject(JSON.parse(input.text));return{project,items:planProjectImport(input.current,project)}}return mergeProjectItems(input.current,input.project,input.selected,uid)})}return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./project-merge-worker.mjs?v=286',import.meta.url),{type:'module'});worker.onmessage=e=>{if(e.data.progress!==undefined){report(e.data.progress,e.data.label);return}worker.terminate();e.data.error?reject(Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{worker.terminate();reject(Error('JSON 比較元件無法載入，請重新整理後再試'))};worker.postMessage(input)})}
+function runProjectWorker(input,report){if(typeof Worker==='undefined'){return Promise.resolve().then(()=>{if(input.mode==='analyze'){const project=validateProject(JSON.parse(input.text));return{project,items:planProjectImport(input.current,project)}}return mergeProjectItems(input.current,input.project,input.selected,uid)})}return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./project-merge-worker.mjs?v=287',import.meta.url),{type:'module'});worker.onmessage=e=>{if(e.data.progress!==undefined){report(e.data.progress,e.data.label);return}worker.terminate();e.data.error?reject(Error(e.data.error)):resolve(e.data.result)};worker.onerror=()=>{worker.terminate();reject(Error('JSON 比較元件無法載入，請重新整理後再試'))};worker.postMessage(input)})}
 
 initialDataReady.then(()=>{
   restoreCompleteProject();
@@ -1783,7 +1783,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v286（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v287（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2511,7 +2511,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v286');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v287');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3856,7 +3856,7 @@ pointerProbe.onclick=()=>{
  collapseWorkspace(true);paintPointerReport();
 };
 function mouseProbeSummary(){
- return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v286｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v287｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 }
 const paintPointerReport=frameTask(()=>{if(!pointerReport.hidden)pointerReport.textContent=mouseProbeSummary();});
 if(!pointerReport.hidden)paintPointerReport();
@@ -4470,7 +4470,7 @@ audit.onclick=async()=>{
  const panel=$('offline-readiness');panel.open=true;
  const check=panel.querySelector('button');await check.onclick();
  const d=utility('離線健檢'),p=document.createElement('p');
- p.textContent=['MPS v286',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
+ p.textContent=['MPS v287',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
  const b=document.createElement('button');b.textContent='下載報告';b.onclick=()=>download(p.textContent,'MPS-check.txt','text/plain');d.append(p,b)
 };
 function describeMap(){
@@ -4545,15 +4545,15 @@ function setupDesk(){
  actions.innerHTML='<button type="button" id="layer-back">‹ 總覽</button><button id="layer-top">回頂端</button><button id="layer-fold">全收合</button><button id="layer-batch">多選</button>';
  bar.append(actions);
  const filter=document.createElement('div');filter.className='layer-actions';
- filter.innerHTML='<input id="layer-query" type="search" placeholder="搜尋圖層、物件" aria-label="搜尋圖層或物件"><select id="layer-kind" aria-label="物件類型"><option value="">全部</option><option value="point">點</option><option value="line">線</option><option value="polygon">面</option><option value="curve">圓弧／環</option></select>';
+ filter.innerHTML='<select id="layer-kind" aria-label="物件類型"><option value="">全部</option><option value="point">點</option><option value="line">線</option><option value="polygon">面</option><option value="curve">圓弧／環</option></select>';
  bar.after(filter);const empty=document.createElement('p');empty.textContent='沒有符合的圖層或物件';list.after(empty);
  const batch=document.createElement('div');batch.id='batch-actions';batch.hidden=true;
  batch.innerHTML='<button id="pick-all">全選結果</button><button id="pick-none">清空</button><button id="apply-batch">操作</button>';filter.after(batch);
- const chosen=new Set(),q=$('layer-query'),type=$('layer-kind');
- let current='',scroll=0,frame=0,query='',kind='';
+ const chosen=new Set(),type=$('layer-kind');
+ let current='',scroll=0,frame=0,kind='';
  const top=()=>requestAnimationFrame(()=>ws.scrollTop+=bar.parentElement.getBoundingClientRect().top-ws.getBoundingClientRect().top-50);
- function matches(o,l){return (!kind||(curveKind(o)?'curve':o.type)===kind)&&(!query||[o.name,l.name].some(s=>String(s).toLowerCase().includes(query)))}
- function results(l){return query||kind?l.objects.filter(o=>matches(o,l)):l.objects}
+ function matches(o,l){return (!kind||(curveKind(o)?'curve':o.type)===kind)}
+ function results(l){return kind?l.objects.filter(o=>matches(o,l)):l.objects}
  function refresh(){
   if(!mobile.matches||!state.layers.some(l=>l.id===current))current='';
   list.classList.toggle('drilling',!!current);
@@ -4561,7 +4561,7 @@ function setupDesk(){
   const layers=new Map(state.layers.map(l=>[l.id,l]));
   for(const row of list.querySelectorAll('.layer-entry')){
    const l=layers.get(row.dataset.layerId);if(!l)continue;
-   const show=(!current||current===l.id)&&(!query&&!kind||(!kind&&l.name.toLowerCase().includes(query))||l.objects.some(o=>matches(o,l))||current===l.id);
+   const show=(!current||current===l.id)&&(!kind||l.objects.some(o=>matches(o,l))||current===l.id);
    row.hidden=!show;
    const d=row.querySelector('details');
    if(current&&show&&!d.open)d.open=true;
@@ -4569,7 +4569,7 @@ function setupDesk(){
   }
   for(const g of list.querySelectorAll('.layer-ui-group')){
    g.hidden=!g.querySelector('.layer-entry:not([hidden])');
-   if(!g.hidden&&(current||query||kind))g.open=true;
+   if(!g.hidden&&(current||kind))g.open=true;
   }
   empty.hidden=!!list.querySelector('.layer-entry:not([hidden])');$('apply-batch').textContent='操作 ('+chosen.size+')';
  }
@@ -4592,13 +4592,13 @@ function setupDesk(){
   e.preventDefault();if(current)back();else enter(title.parentElement.dataset.id)
  });
  function search(){
-  workspaceObjectLimits.clear();query=q.value.trim().toLowerCase();kind=type.value;
-  cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{renderLayers();refresh();if(query||kind)top()})
+  workspaceObjectLimits.clear();kind=type.value;
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{renderLayers();refresh();if(kind)top()})
  }
- q.oninput=type.onchange=search;
- function resetFilter(){q.value=type.value=query=kind='';current=''}
+ type.onchange=search;
+ function resetFilter(){type.value=kind='';current=''}
  function switchLayer(){
-  if((query||kind)||!mobile.matches){resetFilter();renderLayers()}
+  if((kind)||!mobile.matches){resetFilter();renderLayers()}
   else{refreshLayerSelectors();syncLocationButtons()}
   showEditingLayer()
  }
