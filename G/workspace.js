@@ -1788,7 +1788,7 @@ opacityButton.onclick=()=>{const levels=[1,.75,.5,.25],value=levels.includes(sta
 $('settings-panel').querySelector('.section-body').append(opacityButton);const refreshBeforeMovementOpacity=refreshUI;refreshUI=function(){refreshBeforeMovementOpacity();paintMovementOpacity()};paintMovementOpacity();
 }
 
-if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v295（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
+if(typeof document!=='undefined'){const version=document.createElement('p');version.id='app-version';version.textContent='程式版本 v296（Google 分支）';$('settings-panel').querySelector('.section-body').append(version)}
 
 // Quick navigation ruler and persistent graduated ruler are independent tools.
 if (typeof document !== 'undefined') {
@@ -2516,7 +2516,7 @@ if (typeof document !== 'undefined') {
       }
       const assetChecks=await Promise.all(assetNames.map(async name=>{
         const url=new URL(name,location.href);
-        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v295');
+        const cache=window.MPS_BUNDLE?null:await window.caches?.open('mps-g-shell-v296');
         const response=window.MPS_BUNDLE?await fetch(name.split('?')[0]):await cache?.match(url);
         if(!response?.ok)return false;
         if(name.startsWith('airports'))return airportData.length>0&&(await response.json()).airports?.some(item=>['civil','port'].includes(item.category));
@@ -3789,6 +3789,33 @@ captureCard.onclick=()=>processing('產生地圖圖卡',async report=>{const sta
 
 refreshToolCaptions();
 
+const fullscreenButton=document.createElement('button');
+fullscreenButton.type='button';
+fullscreenButton.id='fullscreen-toggle';
+fullscreenButton.className='icon-button';
+fullscreenButton.textContent='⛶';
+document.querySelector('.toolbar').append(fullscreenButton);
+function updateFullscreenButton(){
+ const active=!!document.fullscreenElement;
+ const label=active?'退出全螢幕':'進入全螢幕';
+ fullscreenButton.title=label;
+ fullscreenButton.setAttribute('aria-label',label);
+ fullscreenButton.setAttribute('aria-pressed',String(active));
+ fullscreenButton.disabled=!active&&(!document.fullscreenEnabled||typeof document.documentElement.requestFullscreen!=='function');
+ if(fullscreenButton.disabled)fullscreenButton.title='此瀏覽器不支援網頁全螢幕';
+}
+fullscreenButton.onclick=async()=>{
+ fullscreenButton.disabled=true;
+ try{
+  if(document.fullscreenElement)await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+ }catch{
+  toast('無法切換全螢幕，請確認瀏覽器允許此操作。');
+ }finally{updateFullscreenButton()}
+};
+document.addEventListener('fullscreenchange',updateFullscreenButton);
+updateFullscreenButton();
+
 // Apply saved groups once all dynamically created tools have registered.
 restoreLayout();
 refreshToolCaptions();
@@ -3861,7 +3888,7 @@ pointerProbe.onclick=()=>{
  collapseWorkspace(true);paintPointerReport();
 };
 function mouseProbeSummary(){
- return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v295｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
+ return (previousProbe?'刷新前：'+previousProbe+' ｜ ':'')+(reloaded?'重新整理':'開啟頁面')+' v296｜原始 '+pointerCounts.raw+' · 指標 '+pointerCounts.move+' · 視窗 '+pointerCounts.win+' · 滑鼠 '+pointerCounts.mouse+' · 移入 '+pointerCounts.over+' · 點擊 '+pointerCounts.click+'｜'+pointerCounts.detail+' · '+pointerCounts.state;
 }
 const paintPointerReport=frameTask(()=>{if(!pointerReport.hidden)pointerReport.textContent=mouseProbeSummary();});
 if(!pointerReport.hidden)paintPointerReport();
@@ -4475,7 +4502,7 @@ audit.onclick=async()=>{
  const panel=$('offline-readiness');panel.open=true;
  const check=panel.querySelector('button');await check.onclick();
  const d=utility('離線健檢'),p=document.createElement('p');
- p.textContent=['MPS v295',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
+ p.textContent=['MPS v296',new Date().toLocaleString(),state.settings.basemap,state.layers.length+' 圖層',state.layers.reduce((n,l)=>n+l.objects.length,0)+' 物件',panel.querySelector('[role=status]').textContent].join(' · ');
  const b=document.createElement('button');b.textContent='下載報告';b.onclick=()=>download(p.textContent,'MPS-check.txt','text/plain');d.append(p,b)
 };
 function describeMap(){
